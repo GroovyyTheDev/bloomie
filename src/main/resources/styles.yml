@@ -1,0 +1,44 @@
+# One line for each style. They work for messages and for names, and the menu shows them in this order.
+#
+#   mint: "#7dffc4"                       one colour
+#   sunset: ["#ff512f", "#ffd200"]        a gradient, through as many colours as you like
+#   rainbow: rainbow
+#   frame: "<gold>[ <red>{text}<gold> ]"  MiniMessage, {text} is the message or the name
+#
+# For more, write it out:
+#
+#   candy:
+#     colors: ["#ff9ac1", "#ffffff"]
+#     pattern: repeat      fade (a gradient), repeat (the colours in turn) or random (a random one for every letter)
+#     glow: true           white letters with a shadow in these colours
+#     bold: true           also italic, underlined, strikethrough and obfuscated
+#     name: "Candy Cane"   how it is called in the menu
+#     icon: pink_dye       its item in the menu
+#     for: chat            only for chat, or only for name
+
+rose: "#ff7aa8"
+mint: "#7dffc4"
+sky: "#7cc7ff"
+lavender: "#c4a7ff"
+gold: { colors: "#ffcc33", bold: true }
+
+sunset: ["#ff512f", "#f09819", "#ffd200"]
+ocean: ["#00c6ff", "#0072ff"]
+aurora: ["#00ff87", "#60efff", "#c471ed"]
+peach: ["#ff9a9e", "#fecf8f"]
+grape: ["#8e2de2", "#e05cff"]
+forest: ["#a8e063", "#3cab4a"]
+frost: ["#e6f7ff", "#7fd0ff", "#e6f7ff"]
+lava: ["#ff2a00", "#ff9100", "#ffea00"]
+neon: { colors: ["#ff00ff", "#00ffff"], bold: true }
+
+rainbow: rainbow
+candy: { colors: ["#ff9ac1", "#ffffff"], pattern: repeat }
+confetti: { colors: ["#fff6a8", "#ffd1ff", "#b8f0ff", "#ffffff"], pattern: random }
+
+ruby_glow: { colors: "#f13a3a", glow: true }
+emerald_glow: { colors: "#3ad66b", glow: true }
+sapphire_glow: { colors: "#3a7af1", glow: true }
+rainbow_glow: { colors: rainbow, glow: true }
+
+matrix: "<#00ff41><obfuscated>0</obfuscated>{text}<obfuscated>1</obfuscated>"

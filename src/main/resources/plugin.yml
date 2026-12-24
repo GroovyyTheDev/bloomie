@@ -1,0 +1,45 @@
+name: Bloomie
+version: '${version}'
+main: dev.bloomie.BloomiePlugin
+api-version: '1.21.4'
+folia-supported: true
+description: Chat colours and name gradients that players pick from a menu
+author: Groovified
+website: https://github.com/GroovyyTheDev/bloomie
+softdepend: [PlaceholderAPI, LuckPerms, Essentials]
+
+commands:
+  chatcolor:
+    description: Choose the colour of your messages
+    usage: /<command> [style|colours|off]
+  namecolor:
+    description: Choose the colour of your name
+    usage: /<command> [style|colours|off]
+    aliases: [namegradient]
+  bloomie:
+    description: Give and take styles, open menus, reload
+    usage: /<command> <give|take|reset|menu|reload>
+    permission: bloomie.admin
+
+permissions:
+  bloomie.use:
+    description: Use /chatcolor and /namecolor
+    default: true
+  bloomie.admin:
+    description: Use /bloomie
+    default: op
+  bloomie.chat.*:
+    description: Use every style for messages
+    default: op
+  bloomie.name.*:
+    description: Use every style for names
+    default: op
+  bloomie.custom.chat:
+    description: Make your own colours with /chatcolor <colours>
+    default: op
+  bloomie.custom.name:
+    description: Make your own colours with /namecolor <colours>
+    default: op
+  bloomie.codes:
+    description: Write colour codes such as &c and <red> in messages
+    default: op

@@ -1,0 +1,30 @@
+# In MiniMessage: https://docs.papermc.io/adventure/minimessage/format. Codes such as &7 and &#ff7aa8 work too.
+# Leave a message empty to not send it.
+
+prefix: "<#ff7aa8>Bloomie <dark_gray>» <gray>"
+
+chat:
+  picked: "Your messages now look like <style><gray>."
+  off: "Your messages are back to normal."
+  locked: "<red>You don't have the chat colour <style><red>."
+name:
+  picked: "Your name now looks like <style><gray>."
+  off: "Your name is back to normal."
+  locked: "<red>You don't have the name colour <style><red>."
+
+unknown-style: "<red>There is no style called <white><id><red>. Colours look like this: <white>#ff7aa8 #7cc7ff"
+no-custom: "<red>You can't make your own colours."
+no-permission: "<red>You don't have permission to do that."
+players-only: "<red>Only players can do that."
+
+reloaded: "Reloaded <white><count><gray> styles. Anything odd in the files is listed in the console."
+reload-failed: "<red>Nothing was reloaded: a file has a mistake in it. The console says where."
+player-not-found: "<red>There is no player called <white><player><red> on this server."
+gave: "Gave <white><player><gray> the style <style><gray>."
+took: "Took the style <style><gray> from <white><player><gray>."
+no-command: "<red>There is nothing to run for this in config.yml, or the command does not exist."
+no-menu: "<red>There is no menu called <white><id><red>."
+reset: "<white><player><gray> has no colours any more."
+
+# What the menu writes in a style to show it.
+sample: "This is how your messages look"

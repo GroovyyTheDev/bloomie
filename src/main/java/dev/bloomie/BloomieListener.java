@@ -1,0 +1,85 @@
+package dev.bloomie;
+
+import dev.bloomie.menu.StyleMenu;
+import dev.bloomie.style.Kind;
+import dev.bloomie.style.Style;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+
+/** Colours messages, and passes on what else happens to players. */
+final class BloomieListener implements Listener {
+
+    /** What players may write themselves: how text looks, and nothing that clicks, hovers or reads the server. */
+    private static final MiniMessage SAFE = MiniMessage.builder().tags(TagResolver.resolver(StandardTags.color(),
+            StandardTags.decorations(), StandardTags.gradient(), StandardTags.rainbow(), StandardTags.reset())).build();
+
+    private final BloomiePlugin plugin;
+
+    BloomieListener(BloomiePlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    /** Early, so plugins that format messages find the right name. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void beforeChat(AsyncChatEvent event) {
+        plugin.wardrobe().keepName(event.getPlayer());
+    }
+
+    /** Late, so other plugins have changed the text already. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onChat(AsyncChatEvent event) {
+        Component message = event.message();
+        Component written = plugin.wardrobe().mayWriteCodes(event.getPlayer()) ? readCodes(message) : null;
+        if (written != null) {
+            event.message(written);
+            return;
+        }
+        Style style = plugin.wardrobe().worn(event.getPlayer(), Kind.CHAT);
+        if (style != null) event.message(style.paint(message));
+    }
+
+    /** The message with the codes in it turned into colours, or null if it has none. */
+    static Component readCodes(Component message) {
+        if (!(message instanceof TextComponent text) || !text.children().isEmpty()) return null;
+        String content = text.content();
+        if (content.indexOf('&') < 0 && content.indexOf('<') < 0 && content.indexOf('#') < 0) return null;
+        Component read = SAFE.deserialize(Text.toMiniMessage(content));
+        String left = PlainTextComponentSerializer.plainText().serialize(read);
+        return left.equals(content) || left.isBlank() ? null : read;
+    }
+
+    /** Late, so a nickname plugin has set the name already. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onJoin(PlayerJoinEvent event) {
+        plugin.wardrobe().join(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        plugin.wardrobe().quit(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onClick(InventoryClickEvent event) {
+        if (!(event.getInventory().getHolder(false) instanceof StyleMenu menu)) return;
+        event.setCancelled(true);
+        if (event.getClickedInventory() == event.getInventory()) menu.click(event.getSlot(), event.getClick());
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent event) {
+        if (event.getInventory().getHolder(false) instanceof StyleMenu) event.setCancelled(true);
+    }
+}

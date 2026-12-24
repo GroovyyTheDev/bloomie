@@ -1,0 +1,12 @@
+name: BloomieBench
+version: '1'
+main: dev.bloomie.bench.BloomieBench
+api-version: '1.21.4'
+folia-supported: true
+author: Groovified
+softdepend: [Bloomie, PlaceholderAPI]
+commands:
+  bloomiebench:
+    description: Measure what a message of a player costs
+    usage: /<command> <player>
+    permission: bloomie.admin

@@ -1,0 +1,36 @@
+# Bloomie works as it is: players open a menu with /chatcolor and /namecolor. The styles are in styles.yml.
+# After a change, use /bloomie reload.
+
+# On: a style is locked until a player has bloomie.chat.<style> or bloomie.name.<style>, or bloomie.chat.* for all of them.
+# Off: every player can use every style.
+need-permission: true
+
+# Where a coloured name shows.
+names:
+  chat: true             # in chat, and wherever a plugin uses the display name
+  tab: true              # in the player list. Turn it off if another plugin takes care of that
+  head: true             # above their head, in the nearest of the 16 colours the game has there. Not on Folia
+
+# What players have until they pick something themselves, for example "ocean". These need no permission.
+default:
+  chat: none
+  name: none
+
+# The same for players with the permission bloomie.group.<name>. If a player has several, the first one here is used.
+groups:
+  # vip:
+  #   name: sunset
+
+# To have the same colours on every server of a network, give them all the same MySQL or MariaDB database.
+database:
+  enabled: false
+  host: localhost
+  port: 3306
+  name: minecraft
+  user: root
+  password: ""
+
+# What the console runs for /bloomie give and /bloomie take.
+commands:
+  give: "lp user <player> permission set <permission> true"
+  take: "lp user <player> permission unset <permission>"

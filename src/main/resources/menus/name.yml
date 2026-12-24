@@ -1,0 +1,62 @@
+# The menu of /namecolor. chat.yml explains how to change it.
+
+menu_title: "Name colour"
+size: 54
+type: name
+
+styles:
+  slots: 0-44
+  unlocked:
+    display_name: "{title}"
+    lore:
+      - "{sample}"
+      - ""
+      - "<gray>Click to use"
+    click_commands:
+      - "[pick]"
+      - "[sound] ui.button.click 0.5"
+  picked:
+    glow: true
+    lore:
+      - "{sample}"
+      - ""
+      - "<green>In use. <gray>Click to turn it off"
+  locked:
+    material: gray_dye
+    lore:
+      - "{sample}"
+      - ""
+      - "<red>Locked"
+    click_commands:
+      - "[pick]"
+      - "[sound] entity.villager.no 0.5"
+
+items:
+  previous:
+    material: arrow
+    slot: 45
+    display_name: "<white>Previous page"
+    click_commands:
+      - "[previous]"
+      - "[sound] item.book.page_turn 0.5"
+  other:
+    material: writable_book
+    slot: 48
+    display_name: "<white>Chat colours"
+    click_commands:
+      - "[menu] chat"
+      - "[sound] ui.button.click 0.5"
+  off:
+    material: barrier
+    slot: 50
+    display_name: "<red>Turn off"
+    click_commands:
+      - "[off]"
+      - "[sound] ui.button.click 0.5"
+  next:
+    material: arrow
+    slot: 53
+    display_name: "<white>Next page"
+    click_commands:
+      - "[next]"
+      - "[sound] item.book.page_turn 0.5"
