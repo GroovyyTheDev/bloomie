@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Chat colours show up by themselves with plugins that format or send the chat on their own, and nothing has to be added to their formats
+- `%bloomie_chat_color%` and `%bloomie_chat_color_mini%`, for those who want a placeholder in their chat format anyway
+
 ## 1.0.0
 
 The first public release.

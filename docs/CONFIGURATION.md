@@ -56,6 +56,10 @@ need-permission: false
 
 `/bloomie give Steve name sunset` gives a style to a player, for example from a crate. It runs the command under `commands.give`, which is made for LuckPerms. With another permission plugin, change that command. When a permission runs out, the style comes off within a second, and it is back when the player gets the permission again.
 
+### Messages
+
+Colours of messages need no setup. They also work with plugins that format the chat or send it by themselves, so a chat format needs no placeholder for them. If you would rather have one, put `%bloomie_chat_color%` right in front of the message; nothing is coloured twice. Ranks, names and what clicks keep the look that plugin gives them.
+
 ### Names
 
 A coloured name shows in chat, in the player list and above the player's head. For chat, the plugin that formats your messages has to use the **display name** of a player, as the game itself does. If it shows plain names, put a [placeholder](#placeholders) where it has the name.
@@ -248,6 +252,8 @@ With [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi):
 | `%bloomie_name%` | The name or nickname in its colours, with codes such as `&#ff7aa8` |
 | `%bloomie_name_mini%` | The same in MiniMessage. Glowing names only glow with this one |
 | `%bloomie_name_color%` | The plain colour nearest to it, such as `&3`, for the name above a head |
+| `%bloomie_chat_color%` | For chat formats: how a message starts in the colours of the player, such as `&#ff7aa8&l`. Empty without a style. The rest of a gradient comes by itself |
+| `%bloomie_chat_color_mini%` | The same in MiniMessage, such as `<#ff7aa8><bold>` |
 | `%bloomie_chat_style%`, `%bloomie_name_style%` | The style a player uses, or `none` |
 | `%bloomie_chat_has_<style>%`, `%bloomie_name_has_<style>%` | `true` or `false` |
 | `%bloomie_chat_preview_<style>%`, `%bloomie_name_preview_<style>%` | What a style looks like |

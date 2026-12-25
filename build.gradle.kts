@@ -15,6 +15,7 @@ repositories {
 dependencies {
     // the oldest supported version, so nothing newer can be used by accident
     compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    compileOnly("io.netty:netty-transport:4.1.118.Final") // the one of the server
     compileOnly("me.clip:placeholderapi:2.12.3") { isTransitive = false }
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
@@ -22,6 +23,7 @@ dependencies {
     testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3")
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly("io.netty:netty-transport:4.1.118.Final")
 }
 
 java {
@@ -54,7 +56,7 @@ tasks {
 
     jar {
         from("LICENSE")
-        // it uses nothing of the server's own code, so Paper has nothing to remap when it starts
+        // what it uses of the server has Mojang's names already, so Paper has nothing to remap when it starts
         manifest { attributes("paperweight-mappings-namespace" to "mojang") }
     }
 

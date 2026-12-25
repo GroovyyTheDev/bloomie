@@ -33,6 +33,7 @@ public class BloomiePlugin extends JavaPlugin {
     private volatile Map<String, Layout> menus = Map.of();
     private Messages messages;
     private Wardrobe wardrobe;
+    private SentChat sent;
 
     @Override
     public void onEnable() {
@@ -44,12 +45,14 @@ public class BloomiePlugin extends JavaPlugin {
             return;
         }
 
+        sent = new SentChat(this);
         register("chatcolor", new StyleCommand(this, Kind.CHAT));
         register("namecolor", new StyleCommand(this, Kind.NAME));
         register("bloomie", new BloomieCommand(this));
-        getServer().getPluginManager().registerEvents(new BloomieListener(this), this);
+        getServer().getPluginManager().registerEvents(new BloomieListener(this, sent), this);
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) new Placeholders(this).register();
         Bukkit.getOnlinePlayers().forEach(wardrobe::join);
+        Bukkit.getOnlinePlayers().forEach(sent::join);
     }
 
     private void register(String name, TabExecutor executor) {
@@ -65,6 +68,7 @@ public class BloomiePlugin extends JavaPlugin {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (Bukkit.isOwnedByCurrentRegion(player) && StyleMenu.isOpen(player)) player.closeInventory();
         }
+        if (sent != null) Bukkit.getOnlinePlayers().forEach(sent::leave);
         if (wardrobe != null) wardrobe.clear();
     }
 
