@@ -46,7 +46,7 @@ items:
     click_commands:
       - "[menu] chat"
       - "[sound] ui.button.click 0.5"
-  off:
+  turn-off:
     material: barrier
     slot: 50
     display_name: "<red>Turn off"

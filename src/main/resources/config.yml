@@ -27,10 +27,13 @@ database:
   host: localhost
   port: 3306
   name: minecraft
-  user: root
+  user: bloomie
   password: ""
 
 # What the console runs for /bloomie give and /bloomie take.
 commands:
   give: "lp user <player> permission set <permission> true"
   take: "lp user <player> permission unset <permission>"
+
+# Counts this server, its players and versions for the website of Bloomie. The README says what is sent. false turns it off.
+stats: true

@@ -51,6 +51,8 @@ final class HeadNames {
         if (team == null) {
             team = board.registerNewTeam(id);
             team.color(color);
+            // or players could see an invisible one by using the same colour
+            team.setCanSeeFriendlyInvisibles(false);
         }
         team.addEntry(player.getName());
     }

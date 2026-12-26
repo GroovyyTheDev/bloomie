@@ -22,17 +22,20 @@ import java.util.stream.Collectors;
 public final class StyleReader {
 
     /** These turn a style off. YAML reads a bare off as false. */
-    private static final Set<String> TAKEN = Set.of("off", "none", "false", "true");
+    private static final Set<String> RESERVED = Set.of("off", "none", "false", "true");
     /** The most colours in something a player types. */
-    private static final int MOST_COLORS = 6;
-    private static final int LONGEST = 200;
+    private static final int MAX_COLORS = 6;
+    private static final int MAX_LENGTH = 200;
     private static final List<TextColor> RAINBOW = List.of(TextColor.color(0xff5555), TextColor.color(0xffaa33),
             TextColor.color(0xffff55), TextColor.color(0x55ff55), TextColor.color(0x55ffff), TextColor.color(0x6f8bff),
             TextColor.color(0xff66ff));
     private static final Set<String> KEYS = Set.of("colors", "format", "pattern", "glow", "bold", "italic", "underlined",
             "strikethrough", "obfuscated", "name", "icon", "for");
 
-    private static final Pattern UNQUOTED = Pattern.compile("(?m)^ *([\\w-]+): *(#[0-9a-fA-F]{6}\\S*)");
+    private static final Pattern QUOTED = Pattern.compile("\"[^\"]*\"|'[^']*'");
+    /** The first # of a line starts a comment, and here a colour is in it. */
+    private static final Pattern UNQUOTED = Pattern.compile("[^#]*[:,\\[-] *#[0-9a-fA-F]{6}.*");
+    private static final Pattern BARE = Pattern.compile("(?<![\"'])#[0-9a-fA-F]{6}[^\\s,\\]}]*");
 
     private final List<String> problems;
 
@@ -46,7 +49,7 @@ public final class StyleReader {
         Map<String, Style> styles = new LinkedHashMap<>();
         for (String key : file.getKeys(false)) {
             String id = key.toLowerCase(Locale.ROOT);
-            if (!id.matches("[a-z0-9_-]+") || TAKEN.contains(id)) {
+            if (!id.matches("[a-z0-9_-]+") || RESERVED.contains(id)) {
                 problems.add("'" + key + "' cannot be the name of a style: use a-z, 0-9, _ and -, and not on, off or none");
                 continue;
             }
@@ -58,8 +61,11 @@ public final class StyleReader {
 
     /** YAML reads a colour without quotes as a comment, and it is gone without a word. */
     public static void findUnquoted(String file, List<String> problems) {
-        UNQUOTED.matcher(file).results().forEach(line ->
-                problems.add("a colour needs quotes: " + line.group(1) + ": \"" + line.group(2) + "\""));
+        List<String> lines = file.lines().toList();
+        for (int i = 0; i < lines.size(); i++) {
+            if (!UNQUOTED.matcher(QUOTED.matcher(lines.get(i)).replaceAll("\"\"")).matches()) continue;
+            problems.add("a colour needs quotes, in line " + (i + 1) + ": " + BARE.matcher(lines.get(i).trim()).replaceAll("\"$0\""));
+        }
     }
 
     private @Nullable Style read(String id, @Nullable Object value) {
@@ -114,7 +120,7 @@ public final class StyleReader {
         for (E option : type.getEnumConstants()) {
             if (option.name().equalsIgnoreCase(value)) return option;
         }
-        problems.add(id + ": '" + value + "' does not work for " + key + ", use " + Arrays.stream(type.getEnumConstants())
+        problems.add(id + ": '" + value + "' does not work for '" + key + "', use " + Arrays.stream(type.getEnumConstants())
                 .map(option -> option.name().toLowerCase(Locale.ROOT)).collect(Collectors.joining(" or ")));
         return otherwise;
     }
@@ -128,7 +134,7 @@ public final class StyleReader {
                 continue;
             }
             TextColor color = color(String.valueOf(one));
-            if (color == null) problems.add(id + ": '" + one + "' is not a colour, use something like \"#ff7aa8\" or red");
+            if (color == null) problems.add(id + ": '" + one + "' is not a colour, use something like \"#ff7aa8\" with quotes, or red");
             else colors.add(color);
         }
         // without quotes, YAML reads #ff7aa8 as a comment
@@ -141,7 +147,8 @@ public final class StyleReader {
         String color = text.trim().toLowerCase(Locale.ROOT);
         if (color.startsWith("&#")) color = color.substring(1);
         if (color.matches("[0-9a-f]{6}")) color = "#" + color;
-        if (color.startsWith("#")) return TextColor.fromCSSHexString(color);
+        // fromCSSHexString also takes digits of other scripts, which not every database can save
+        if (color.startsWith("#")) return color.matches("#([0-9a-f]{3}){1,2}") ? TextColor.fromCSSHexString(color) : null;
         TextColor named = NamedTextColor.NAMES.value(color);
         return named == null ? HtmlColors.get(color) : named;
     }
@@ -160,10 +167,10 @@ public final class StyleReader {
             if (word.equals("rainbow") && colors.isEmpty()) colors.addAll(RAINBOW);
             // letters that never stand still cannot be read
             else if (decoration != null && decoration != TextDecoration.OBFUSCATED) decorations.add(decoration);
-            else if (color != null && colors.size() < MOST_COLORS) colors.add(color);
+            else if (color != null && colors.size() < MAX_COLORS) colors.add(color);
             else return null;
         }
-        if (colors.isEmpty() || typed.length() > LONGEST) return null;
+        if (colors.isEmpty() || typed.length() > MAX_LENGTH) return null;
         String id = typed.toLowerCase(Locale.ROOT).trim();
         return new Style(id, id, null, null, new Colors(colors, Colors.Pattern.FADE, false, decorations));
     }

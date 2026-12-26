@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.1.0
+
+Colours
+- After a while on the death screen, colours no longer followed the permissions and nickname of a player
+- Names had no colours in chat with EssentialsXChat
+- Links and mentions keep their colour in coloured messages
+- Whoever turned off a default style can pick it again
+- `/chatcolor off` and `/namecolor off` say that they worked
+- Players with the same name colour could see each other while invisible
+
+Menus
+- Many fast clicks could run the commands of an item several times
+- The console names items that never show, menus that do not exist and colours without quotes
+
+Several servers
+- Picking a chat colour could delete a name colour that was picked on another server, and the other way round
+- Colours picked while the database is away are kept when the server restarts
+- One value that the database refuses no longer turns it off for everyone
+
+Files
+- `/bloomie reload` says how many mistakes there are, follows every change under `names`, only sends names that changed, and never waits for the database
+- `/bloomie give` and `take` use LuckPerms if `commands` is not in config.yml, instead of doing nothing
+- `bloomie.chat.<style>: false` locks a style for a player who has `bloomie.chat.*`
+
+New
+- [Statistics](README.md#statistics) for the website. `stats: false` turns them off
+
 ## 1.0.1
 
 - Chat colours show up by themselves with plugins that format or send the chat on their own, and nothing has to be added to their formats

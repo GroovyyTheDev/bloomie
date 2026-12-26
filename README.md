@@ -5,15 +5,15 @@
 
 Chat colours and name gradients for Paper and Folia, picked from a menu.
 
-Put the jar in `plugins`, start the server, and players pick theirs with `/chatcolor` and `/namecolor`. Which styles they have is up to their permissions.
+Put the jar in `plugins`, start the server, and players pick theirs with `/chatcolor` and `/namecolor`. Every style is locked until a player has its permission, see step 3 below. Operators have all of them.
 
 ![Some of the styles Bloomie comes with](docs/styles.png)
 
-- **Bright.** Gradients fade the way eyes see colour, so red to green does not turn brown in the middle.
-- **Easy.** A style is one line: `sunset: ["#ff512f", "#ffd200"]`. It works for messages and for names, and it is in the menu right away.
-- **Yours.** Every item of the [menus](docs/CONFIGURATION.md#menus) can be changed: looks for locked and unlocked styles, slots, pages, and what a click does. They are written like those of DeluxeMenus.
-- **Friendly.** Ranks, nicknames, links and hover texts of other plugins stay as they are.
-- **Light.** Letters that look the same share a colour, so messages stay small. It sends nothing anywhere.
+- Gradients fade the way eyes see colour, so red to green does not turn brown in the middle.
+- A style is one line: `sunset: ["#ff512f", "#ffd200"]`. It works for messages and for names, and it is in the menu right away.
+- Every item of the [menus](docs/CONFIGURATION.md#menus) can be changed: looks for locked and unlocked styles, slots, pages, and what a click does. They are written like those of DeluxeMenus.
+- Ranks, nicknames, links and hover texts of other plugins stay as they are.
+- Letters that look the same share a colour, so messages stay small.
 
 ![The menu, with the mouse on a style](docs/menu.png)
 
@@ -37,11 +37,11 @@ To have the same colours on every server of a network, give them [one MySQL or M
 | `/chatcolor <style>` | Use a style, or `off` for none | `bloomie.use` and `bloomie.chat.<style>` |
 | `/chatcolor #ff7aa8 #7cc7ff bold` | Make your own, with up to 6 colours | `bloomie.custom.chat` (operators) |
 | `/bloomie give <player> <chat\|name> <style>` | Give someone a style, for example from a crate. `take` takes it away | `bloomie.admin` (operators) |
-| `/bloomie reset <player>` | Remove the colours someone picked | `bloomie.admin` |
+| `/bloomie reset <player>` | Remove the colours someone picked. They have to be online | `bloomie.admin` |
 | `/bloomie menu <menu> [player]` | Open one of your own menus | `bloomie.admin` |
 | `/bloomie reload` | Read the files again | `bloomie.admin` |
 
-`/namecolor` works the same, with `name` in the permissions instead of `chat`. With `bloomie.codes` (operators), players can write `&chello` and `<rainbow>hello` in messages.
+`/namecolor` (or `/namegradient`) works the same, with `name` in the permissions instead of `chat`. With `bloomie.codes` (operators), players can write `&chello` and `<rainbow>hello` in messages.
 
 ## Configure
 
@@ -66,13 +66,19 @@ Every letter of a gradient that gets its own colour makes a message bigger, and 
 | --- | --- | --- |
 | Colours in it | 11 | 18 |
 | Size for each player who gets it | 420 bytes | 755 bytes |
-| The same after compression | 221 bytes | 351 bytes |
-| Time for the server to handle it | 0.24 ms | 0.31 ms |
-| Of that without Bloomie | 0.07 ms | 0.06 ms |
+| The same after compression | 221 bytes | 350 bytes |
+| Time for the server to handle it | 0.12 ms | 0.15 ms |
+| The same message without Bloomie | 0.04 ms | 0.02 ms |
 
-The server handles chat next to the game, so none of this holds up a tick. Once a second Bloomie looks whether a player's permissions or nickname changed, which takes 0.5 µs for each of them. Placeholders only read the result, in less than 0.1 µs.
+The server handles chat next to the game, so none of this holds up a tick. Once a second Bloomie looks whether a player's permissions or nickname changed, which takes 0.2 µs for each of them. The placeholders for names only read the result, in less than 0.1 µs.
 
-<sub>Median of three rounds of 2000 messages with two players on Paper 1.21.11, 1.5 GB heap, on a cloud server with 4 cores. Run it yourself: build `bench` with `./gradlew :bench:jar`, put it next to Bloomie and use `/bloomiebench <player>`.</sub>
+<sub>Median of three rounds of 2000 messages with two players on Paper 1.21.11, 1.5 GB heap, on a cloud server with 4 cores. The times come from `bench`: build it with `./gradlew :bench:jar`, put it next to Bloomie and use `/bloomiebench <player>`.</sub>
+
+## Statistics
+
+Every 30 minutes Bloomie sends its version and those of Minecraft and Java, the server software, how many players are online, whether PlaceholderAPI, LuckPerms, Essentials, a database, `need-permission: false` and menus of your own are in use, and a random-looking number that tells servers apart. No names of players or worlds, and the address of the server is not stored. It shows how many servers use Bloomie and what is worth working on. `stats: false` in `config.yml` turns it off, and so does turning off bStats for the whole server.
+
+Where to send it is in [`docs/stats-address.txt`](docs/stats-address.txt), which Bloomie reads once a day. While that file is empty, nothing is sent.
 
 ## For developers
 

@@ -37,7 +37,7 @@ tasks {
     }
 
     compileJava {
-        options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-classfile", "-Werror"))
+        options.compilerArgs.addAll(listOf("-Xlint:all,-processing", "-Werror"))
     }
 
     processResources {

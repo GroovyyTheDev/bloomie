@@ -14,6 +14,7 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.util.StringUtil;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,13 +36,21 @@ public final class BloomieCommand implements TabExecutor {
             case "take" -> change(sender, args, false);
             case "reset" -> reset(sender, args);
             case "menu" -> menu(sender, args);
-            case "reload" -> {
-                if (plugin.reload()) plugin.messages().send(sender, "reloaded", "count", plugin.config().size());
-                else plugin.messages().send(sender, "reload-failed");
-            }
+            case "reload" -> reload(sender);
             default -> help(sender);
         }
         return true;
+    }
+
+    private void reload(CommandSender sender) {
+        if (!plugin.reload()) {
+            plugin.messages().send(sender, "reload-failed");
+        } else if (plugin.problems().isEmpty()) {
+            plugin.messages().send(sender, "reloaded", "count", plugin.config().size());
+        } else {
+            plugin.messages().send(sender, "reloaded-with-problems", "count", plugin.config().size(),
+                    "problems", plugin.problems().size(), "problem", plugin.problems().getFirst());
+        }
     }
 
     private void help(CommandSender sender) {
@@ -52,6 +61,9 @@ public final class BloomieCommand implements TabExecutor {
         line(sender, "/bloomie reset <player>", "remove the colours someone picked");
         line(sender, "/bloomie menu <menu> [player]", "open a menu");
         line(sender, "/bloomie reload", "read the files again");
+        if (plugin.config().needPermission && sender instanceof Player && sender.hasPermission(Kind.CHAT.all)) {
+            line(sender, "You", "have every style, other players need a permission for each");
+        }
     }
 
     private void line(CommandSender to, String name, String value) {
@@ -80,7 +92,8 @@ public final class BloomieCommand implements TabExecutor {
         String command = (give ? plugin.config().giveCommand : plugin.config().takeCommand)
                 .replace("<player>", player).replace("<permission>", style.permission(kind));
         Bukkit.getGlobalRegionScheduler().execute(plugin, () -> plugin.messages().send(sender,
-                !run(command) ? "no-command" : give ? "gave" : "took", "player", player, "style", style.title()));
+                !run(command) ? "no-command" : give ? "gave" : "took", "player", player, "style", style.title(),
+                "command", command.isBlank() ? "-" : command));
     }
 
     private boolean run(String command) {
@@ -98,13 +111,19 @@ public final class BloomieCommand implements TabExecutor {
             help(sender);
             return;
         }
-        Player player = Bukkit.getPlayerExact(args[1]);
-        if (player == null) {
-            plugin.messages().send(sender, "player-not-found", "player", args[1]);
-            return;
-        }
+        Player player = online(sender, args[1]);
+        if (player == null) return;
         player.getScheduler().execute(plugin, () -> plugin.wardrobe().reset(player), null, 1);
         plugin.messages().send(sender, "reset", "player", player.getName());
+    }
+
+    /** Null if they are not on the server, and then the sender knows. */
+    private @Nullable Player online(CommandSender sender, String name) {
+        Player player = Bukkit.getPlayerExact(name);
+        if (player == null) {
+            plugin.messages().send(sender, Bukkit.getOfflinePlayerIfCached(name) == null ? "player-not-found" : "player-away", "player", name);
+        }
+        return player;
     }
 
     private void menu(CommandSender sender, String[] args) {
@@ -116,9 +135,8 @@ public final class BloomieCommand implements TabExecutor {
         } else if (args.length < 3 && !(sender instanceof Player)) {
             plugin.messages().send(sender, "players-only");
         } else {
-            Player player = args.length < 3 ? (Player) sender : Bukkit.getPlayerExact(args[2]);
-            if (player == null) plugin.messages().send(sender, "player-not-found", "player", args[2]);
-            else player.getScheduler().execute(plugin, () -> StyleMenu.open(plugin, player, menu), null, 1);
+            Player player = args.length < 3 ? (Player) sender : online(sender, args[2]);
+            if (player != null) player.getScheduler().execute(plugin, () -> StyleMenu.open(plugin, player, menu), null, 1);
         }
     }
 

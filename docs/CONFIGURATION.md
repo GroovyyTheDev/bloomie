@@ -1,6 +1,6 @@
 # Configuration
 
-Bloomie has three files in `plugins/Bloomie`, and a folder with the menus. After a change, use `/bloomie reload`. A mistake is named in the console, and when a file cannot be read at all, everything stays as it was.
+Bloomie has three files in `plugins/Bloomie`, and a folder with the menus. After a change, use `/bloomie reload`. Misspelled settings and values that do not work are listed in the console, with the file and the setting. When a file cannot be read at all, everything stays as it was.
 
 ## styles.yml
 
@@ -13,7 +13,7 @@ rainbow: rainbow
 frame: "<gold>[ <red>{text}<gold> ]"  # MiniMessage, {text} is the message or the name
 ```
 
-Colours are written as `"#ff7aa8"`, with quotes, or as a name such as `red`, `dark_aqua` or `hotpink`. The [colour names of HTML](https://developer.mozilla.org/en-US/docs/Web/CSS/named-color) work, and where Minecraft has the same name, that one counts.
+Colours are written as `"#ff7aa8"`, with quotes, because YAML takes everything behind a `#` without them for a comment, or as a name such as `red`, `dark_aqua` or `hotpink`. The [colour names of HTML](https://developer.mozilla.org/en-US/docs/Web/CSS/named-color) work, and where Minecraft has the same name, that one counts.
 
 For more, write it out:
 
@@ -41,7 +41,7 @@ The name of a style is part of its permission, so renaming one takes it away fro
 
 ### Who can use what
 
-A style is locked until a player has its permission: `bloomie.chat.<style>` for messages and `bloomie.name.<style>` for names. The menu shows which ones are locked, and players cannot use them, also not with a command. With LuckPerms:
+A style is locked until a player has its permission: `bloomie.chat.<style>` for messages and `bloomie.name.<style>` for names. The menu shows which ones are locked, and players cannot use them, not even with a command. With LuckPerms:
 
 ```
 /lp group default permission set bloomie.chat.mint true      everyone has mint for messages
@@ -54,11 +54,11 @@ If every player should have every style, turn it off:
 need-permission: false
 ```
 
-`/bloomie give Steve name sunset` gives a style to a player, for example from a crate. It runs the command under `commands.give`, which is made for LuckPerms. With another permission plugin, change that command. When a permission runs out, the style comes off within a second, and it is back when the player gets the permission again.
+`/bloomie give Steve name sunset` gives a style to a player, for example from a crate. It runs the command under `commands.give`, which is made for LuckPerms. With another permission plugin, change that command. A single style that is set to `false` for a player stays locked, even if they have `bloomie.chat.*`. When a permission runs out, the style comes off within a second, and it is back when the player gets the permission again.
 
 ### Messages
 
-Colours of messages need no setup. They also work with plugins that format the chat or send it by themselves, so a chat format needs no placeholder for them. If you would rather have one, put `%bloomie_chat_color%` right in front of the message; nothing is coloured twice. Ranks, names and what clicks keep the look that plugin gives them.
+Colours of messages need no setup. They also work with plugins that format the chat or send it by themselves, so a chat format needs no placeholder for them. If you would rather have one, put `%bloomie_chat_color%` right in front of the message; nothing is coloured twice. Ranks and names keep the look that plugin gives them, and links and mentions in a message keep a colour of their own.
 
 ### Names
 
@@ -79,7 +79,7 @@ _DEFAULT_:
 
 Then turn off `names.tab` and `names.head`.
 
-### Standard styles
+### Default styles
 
 ```yaml
 default:
@@ -91,7 +91,7 @@ groups:
     name: sunset
 ```
 
-Players have these until they pick something. They need no permission for them, and `/namecolor off` turns them off.
+Players have these until they pick something. They need no permission for them. `/namecolor off` turns them off, and players can pick them again.
 
 ### Several servers
 
@@ -107,9 +107,11 @@ database:
   password: "..."
 ```
 
-Bloomie makes its table by itself. Use the same `styles.yml` everywhere, because only the name of a style is shared. What players picked before is kept, and goes into the database when they join.
+Bloomie makes its table by itself. Use the same `styles.yml` everywhere, because only the name of a style is shared. What players picked before is kept, and goes into the database when they join. Servers with an older version of Bloomie can use the same database.
 
-The server never waits for the database. If it is away, players keep what they had on that server, and what they pick is saved when it is back.
+Bloomie does not check who it is talking to, so keep the database on the same machine or in a private network.
+
+The server never waits for the database. If it is away, players keep what they had on that server, and what they pick is saved when it is back. If the server stops before that, the picks wait in `unsaved-picks.txt` for the next start. After a crash they are lost.
 
 ## Menus
 
@@ -141,8 +143,10 @@ styles:
 items:
   previous: { material: arrow, slot: 39, display_name: "Back", click_commands: "[previous]" }
   next: { material: arrow, slot: 41, display_name: "More", click_commands: "[next]" }
-  filler: { material: black_stained_glass_pane, slots: 0-44, display_name: " " }
+  filler: { material: black_stained_glass_pane, slots: 0-44, display_name: " " }   # the last one
 ```
+
+If two items want the same slot, the one higher up in the file gets it, so an item that fills the menu has to stay at the end. The console names items that never show because of another one.
 
 An open menu follows what changes, such as a new permission or a placeholder, once a second.
 
@@ -172,7 +176,7 @@ items:
 | `material` | An item, `head-<player>`, or `basehead-<texture>` for a head from a website |
 | `slot`, `slots` | Where it is |
 | `page` | Only on this page. Without this, on all of them |
-| `priority` | If several items want a slot, the one with the lowest number that can be seen gets it. Styles come before them |
+| `priority` | If several items want a slot, the one with the lowest number that can be seen gets it. Those without a number come last, in the order of the file. Styles come before all of them |
 | `display_name`, `lore`, `amount`, `glow` | How it looks |
 | `model_data`, `item_model` | For resource packs |
 | `view_requirement` | Who can see it |
@@ -190,6 +194,10 @@ items:
 | `[next]`, `[previous]` | Goes to another page |
 | `[pick]` | Uses the style, or turns it off if it is in use |
 | `[off]` | Turns off the style in use. The item only shows when there is one |
+
+The next click counts when the commands of the last one have run, so something for one use cannot be taken twice. That does not cover a `[console]` command that finishes its work later, for example after asking a database.
+
+In commands, do not use placeholders that players can choose, such as a nickname. One with spaces in it changes the command. `{player}` is safe.
 
 ### Requirements
 
@@ -210,9 +218,9 @@ All of them have to be met. The types are `has permission`, `string equals`, `st
 | `{sample}` | An example in the style: the text from `messages.yml`, or the name of the player |
 | `{id}`, `{permission}` | The name of the style in the file, and its permission |
 | `{player}`, `{name}` | The name of the player, and their nickname |
-| `{page}`, `{pages}` | This page, and how many there are |
+| `{page}`, `{pages}` | This page, and how many there are. Not in `menu_title` |
 
-Those of PlaceholderAPI work everywhere too. In commands and requirements, use `{id}`, `{permission}`, `{player}`, `{page}` and `{pages}`.
+Placeholders of PlaceholderAPI work everywhere too. In commands and requirements, use `{id}`, `{permission}`, `{player}`, `{page}` and `{pages}`.
 
 ## Colours in texts
 
@@ -237,8 +245,8 @@ Every text that Bloomie writes in chat. Leave one empty to not send it.
 | `bloomie.chat.<style>`, `bloomie.name.<style>` | One style | nobody |
 | `bloomie.chat.*`, `bloomie.name.*` | All of them | operators |
 | `bloomie.custom.chat`, `bloomie.custom.name` | Own colours: `/chatcolor #ff7aa8 #7cc7ff bold` | operators |
-| `bloomie.codes` | Codes in messages: `&chello` or `<rainbow>hello` | operators |
-| `bloomie.group.<name>` | The standard styles of a group | nobody |
+| `bloomie.codes` | Codes in messages: `&chello` or `<rainbow>hello`. A chat filter can miss a word with codes in it | operators |
+| `bloomie.group.<name>` | The default styles of a group | nobody |
 | `bloomie.admin` | `/bloomie` | operators |
 
 Codes in messages only change how text looks. Clicks, hover texts and everything else in MiniMessage stay plain text.

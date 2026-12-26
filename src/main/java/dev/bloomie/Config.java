@@ -12,6 +12,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** The settings of config.yml together with the styles of styles.yml. A reload makes a new one. */
 public final class Config {
@@ -20,11 +21,14 @@ public final class Config {
     private record Group(String permission, Map<Kind, Style> styles) {
     }
 
+    private static final Set<String> KINDS = Set.of("chat", "name");
+
     public final boolean needPermission;
     public final boolean nameInChat;
     public final boolean nameInTab;
     final boolean nameOverHead;
     final @Nullable Database.Login database;
+    final boolean stats;
     public final String giveCommand;
     public final String takeCommand;
     private final Map<String, Style> styles;
@@ -33,21 +37,53 @@ public final class Config {
     /** @param problems gets a line for everything that is wrong */
     Config(YamlConfiguration file, Map<String, Style> styles, List<String> problems) {
         this.styles = styles;
-        needPermission = file.getBoolean("need-permission", true);
-        nameInChat = file.getBoolean("names.chat", true);
-        nameInTab = file.getBoolean("names.tab", true);
-        nameOverHead = file.getBoolean("names.head", true);
+        check(file, "", Set.of("need-permission", "names", "default", "groups", "database", "commands", "stats"), problems);
+        check(file, "names", Set.of("chat", "tab", "head"), problems);
+        check(file, "default", KINDS, problems);
+        check(file, "database", Set.of("enabled", "host", "port", "name", "user", "password"), problems);
+        check(file, "commands", Set.of("give", "take"), problems);
+        needPermission = isOn(file, "need-permission", true, problems);
+        nameInChat = isOn(file, "names.chat", true, problems);
+        nameInTab = isOn(file, "names.tab", true, problems);
+        nameOverHead = isOn(file, "names.head", true, problems);
+        stats = isOn(file, "stats", true, problems);
+        isOn(file, "database.enabled", false, problems);
+        if (file.isSet("database.port") && !file.isInt("database.port")) problems.add("database.port has to be a number without quotes, not '" + file.get("database.port") + "'");
         database = Database.Login.read(file.getConfigurationSection("database"));
-        giveCommand = file.getString("commands.give", "");
-        takeCommand = file.getString("commands.take", "");
+        giveCommand = command(file, "commands.give", "lp user <player> permission set <permission> true");
+        takeCommand = command(file, "commands.take", "lp user <player> permission unset <permission>");
 
         ConfigurationSection named = file.getConfigurationSection("groups");
+        if (file.isSet("groups") && named == null) check(file, "groups", KINDS, problems);
         if (named != null) {
             for (String name : named.getKeys(false)) {
+                check(file, "groups." + name, KINDS, problems);
                 readGroup("groups." + name, "bloomie.group." + name, file, problems);
             }
         }
         readGroup("default", "", file, problems);
+    }
+
+    /** Names what is misspelled or in the wrong place. */
+    private static void check(YamlConfiguration file, String path, Set<String> known, List<String> problems) {
+        ConfigurationSection section = path.isEmpty() ? file : file.getConfigurationSection(path);
+        if (section == null) {
+            if (file.isSet(path)) problems.add(path + ": this does nothing, its settings go on lines of their own below it");
+            return;
+        }
+        for (String key : section.getKeys(false)) {
+            if (!known.contains(key)) problems.add((path.isEmpty() ? "" : path + ": ") + "there is no setting called '" + key + "'");
+        }
+    }
+
+    private static boolean isOn(YamlConfiguration file, String path, boolean otherwise, List<String> problems) {
+        if (file.isSet(path) && !file.isBoolean(path)) problems.add(path + " has to be true or false without quotes, not '" + file.get(path) + "'");
+        return file.getBoolean(path, otherwise);
+    }
+
+    private static String command(YamlConfiguration file, String path, String standard) {
+        String command = file.getString(path, standard);
+        return command.startsWith("/") ? command.substring(1) : command;
     }
 
     private void readGroup(String path, String permission, YamlConfiguration file, List<String> problems) {
@@ -75,8 +111,11 @@ public final class Config {
         return styles.size();
     }
 
+    /** A permission that is taken away from a player counts more than the one for all styles. */
     public boolean mayUse(Player player, Kind kind, Style style) {
-        return !needPermission || player.hasPermission(style.permission(kind)) || player.hasPermission(kind.all);
+        String permission = style.permission(kind);
+        return !needPermission || player.hasPermission(permission) || !player.isPermissionSet(permission) && player.hasPermission(kind.all)
+                || style.equals(standard(player, kind));
     }
 
     /** What a player has without picking something. */

@@ -10,12 +10,16 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A file in the menus folder.
@@ -33,11 +37,21 @@ public record Layout(String title, int size, Kind kind, List<Integer> styleSlots
         private final String key = name().toLowerCase(Locale.ROOT);
     }
 
-    /** An item with its slots, on one page or on all of them if that is 0. If it is a style, it has a look for each state, and otherwise only the unlocked one. */
-    record Placed(List<Integer> slots, int page, int priority, @Nullable String style, Map<State, MenuItem> looks) {
+    /**
+     * An item with its slots, on one page or on all of them if that is 0. If it is a style, it has a look for each state,
+     * and otherwise only the unlocked one.
+     */
+    record Placed(String name, List<Integer> slots, int page, int priority, @Nullable String style, Map<State, MenuItem> looks) {
+
+        /** Whether every player sees it, at any time. */
+        private boolean isAlwaysThere() {
+            MenuItem look = looks.get(State.UNLOCKED);
+            return style == null && look.view().requirements().isEmpty()
+                    && Stream.of(Action.Type.PREVIOUS, Action.Type.NEXT, Action.Type.OFF).noneMatch(look::does);
+        }
     }
 
-    private static final Pattern RANGE = Pattern.compile("(\\d+)(?:\\s*-\\s*(\\d+))?");
+    private static final Pattern RANGE = Pattern.compile("(\\d{1,4})(?:\\s*-\\s*(\\d{1,4}))?");
     private static final Set<String> KEYS = Set.of("menu_title", "size", "type", "styles", "items");
     private static final Set<String> PLACED_KEYS = Set.of("slot", "slots", "page", "priority", "style");
     /** Of DeluxeMenus. There is nothing to do for them: details are always hidden and menus always up to date. */
@@ -71,11 +85,11 @@ public record Layout(String title, int size, Kind kind, List<Integer> styleSlots
         ConfigurationSection list = file.getConfigurationSection("items");
         for (String name : list == null ? Set.<String>of() : list.getKeys(false)) {
             ConfigurationSection one = list.getConfigurationSection(name);
-            String where = "items." + name;
-            if (one == null) problems.add(where + ": there is nothing in it");
-            else items.add(place(one, where, size, kind, config, looks, problems));
+            if (one == null) problems.add("items." + name + ": there is nothing in it");
+            else items.add(place(name, one, size, kind, config, looks, problems));
         }
         items.sort(Comparator.comparingInt(Placed::priority));
+        findHidden(items, problems);
         Layout layout = new Layout(file.getString("menu_title", ""), size, kind, styleSlots, parse(looks, "styles", problems), List.copyOf(items));
         int pages = layout.pages(layout.loose(config).size());
         for (Action.Type arrow : pages > 1 ? List.of(Action.Type.NEXT, Action.Type.PREVIOUS) : List.<Action.Type>of()) {
@@ -84,6 +98,30 @@ public record Layout(String title, int size, Kind kind, List<Integer> styleSlots
             }
         }
         return layout;
+    }
+
+    /** An item that fills the menu has to come after the others, which is easy to miss when one is added at the end. */
+    private static void findHidden(List<Placed> items, List<String> problems) {
+        for (int i = 0; i < items.size(); i++) {
+            Placed item = items.get(i);
+            Set<Integer> free = new HashSet<>(item.slots);
+            for (Placed before : items.subList(0, i)) {
+                if (free.isEmpty() || !before.isAlwaysThere() || before.page != 0 && before.page != item.page) continue;
+                free.removeAll(Set.copyOf(before.slots));
+                if (free.isEmpty()) {
+                    problems.add("items." + item.name + " never shows, because items." + before.name
+                            + " takes its place. Write it above " + before.name + " in the file, or give it a lower priority");
+                }
+            }
+        }
+    }
+
+    /** The names of the menus that its clicks open. Names with a placeholder in them are not known before the click. */
+    public Set<String> opens() {
+        return Stream.concat(looks.values().stream(), items.stream().flatMap(item -> item.looks.values().stream()))
+                .flatMap(look -> Stream.concat(look.clicks().values().stream().flatMap(List::stream), look.click().otherwise().stream()))
+                .filter(action -> action.type() == Action.Type.MENU).map(Action::value)
+                .filter(name -> name.indexOf('%') < 0 && name.indexOf('{') < 0).collect(Collectors.toCollection(TreeSet::new));
     }
 
     /** The styles that go into the style slots, because no item is for them. */
@@ -98,8 +136,9 @@ public record Layout(String title, int size, Kind kind, List<Integer> styleSlots
         return Math.max(Math.max(1, last), styleSlots.isEmpty() ? 1 : Math.ceilDiv(styles, styleSlots.size()));
     }
 
-    private static Placed place(ConfigurationSection one, String where, int size, Kind kind, Config config,
+    private static Placed place(String name, ConfigurationSection one, int size, Kind kind, Config config,
                                 Map<State, Map<String, Object>> looks, List<String> problems) {
+        String where = "items." + name;
         Map<String, Object> written = one.getValues(false);
         List<Integer> slots = slots(written.getOrDefault("slots", written.get("slot")), size, where, problems);
         if (slots.isEmpty()) problems.add(where + ": it has no slot");
@@ -112,11 +151,12 @@ public record Layout(String title, int size, Kind kind, List<Integer> styleSlots
         String id = one.getString("style");
         if (id == null) {
             check(written, where, PLACED_KEYS, problems);
-            return new Placed(slots, page, priority, null, Map.of(State.UNLOCKED, MenuItem.read(written, where, problems)));
+            return new Placed(name, slots, page, priority, null, Map.of(State.UNLOCKED, MenuItem.read(written, where, problems)));
         }
         Style style = config.style(id);
         if (style == null || !style.fits(kind)) problems.add(where + ": there is no style called '" + id + "' for this");
-        return new Placed(slots, page, priority, id.toLowerCase(Locale.ROOT), parse(looks(written, looks, where, PLACED_KEYS, problems), where, problems));
+        return new Placed(name, slots, page, priority, id.toLowerCase(Locale.ROOT),
+                parse(looks(written, looks, where, PLACED_KEYS, problems), where, problems));
     }
 
     /**

@@ -6,7 +6,7 @@ folia-supported: true
 description: Chat colours and name gradients that players pick from a menu
 author: Groovified
 website: https://github.com/GroovyyTheDev/bloomie
-softdepend: [PlaceholderAPI, LuckPerms, Essentials]
+softdepend: [PlaceholderAPI, LuckPerms, Essentials, EssentialsChat]
 
 commands:
   chatcolor:

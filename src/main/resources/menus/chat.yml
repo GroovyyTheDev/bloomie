@@ -1,6 +1,7 @@
 # The menu of /chatcolor. It is written like a menu of DeluxeMenus, so most items can be copied from one to the other.
 # You can add as many menus as you like: put another file next to this one, for example vip.yml, and open it with
-# "[menu] vip" on an item or with /bloomie menu vip <player>. Everything is explained in docs/CONFIGURATION.md.
+# "[menu] vip" on an item or with /bloomie menu vip <player>. Everything is explained here:
+# https://github.com/GroovyyTheDev/bloomie/blob/main/docs/CONFIGURATION.md#menus
 #
 # Colours, everywhere: <red>, <#ff7aa8>, <hotpink>, <gradient:red:gold>, &c, &#ff7aa8, {#ff7aa8} and #ff7aa8Hello.
 # Values: {title} {sample} {id} {permission} {player} {name} {page} {pages}, and those of PlaceholderAPI.
@@ -9,7 +10,8 @@ menu_title: "Chat colour"
 size: 54
 type: chat
 
-# The styles of styles.yml: unlocked for players with the permission of the style, locked for the others. They are bottles in their colour, unless you give them a material here or an icon there.
+# The styles of styles.yml: unlocked for players with the permission of the style, locked for the others. They are
+# bottles in their colour, unless you give them a material here or an icon there.
 styles:
   # One slot, some of them (0-8) or a list (["10-16", "19-25", 31]). Slots are counted from 0, at the top left. When they
   # are full, the menu gets another page by itself.
@@ -40,7 +42,8 @@ styles:
       - "[pick]"
       - "[sound] entity.villager.no 0.5"
 
-# Everything else, on every page, or on one if you write for example page: 2. The arrows and the barrier only show when there is something to do for them.
+# Everything else, on every page, or on one if you write for example page: 2. The arrows and the barrier only show when there
+# is something to do for them. If two items want the same slot, the one higher up in the file gets it.
 items:
   previous:
     material: arrow
@@ -56,7 +59,7 @@ items:
     click_commands:
       - "[menu] name"
       - "[sound] ui.button.click 0.5"
-  off:
+  turn-off:
     material: barrier
     slot: 50
     display_name: "<red>Turn off"

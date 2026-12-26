@@ -33,7 +33,7 @@ final class SentChat {
     }
 
     private static final String HANDLER = "bloomie";
-    private static final long NANOS = 3_000_000_000L;
+    private static final long REMEMBER_NANOS = 3_000_000_000L;
 
     private final BloomiePlugin plugin;
     private final List<Written> recent = new CopyOnWriteArrayList<>();
@@ -113,7 +113,7 @@ final class SentChat {
         long now = System.nanoTime();
         if (server == null || text.isBlank()) return;
         recent.add(new Written(player.getUniqueId(), List.of(player.getName().toLowerCase(Locale.ROOT),
-                plugin.wardrobe().plainName(player).toLowerCase(Locale.ROOT)), text.trim(), style, now + NANOS, ConcurrentHashMap.newKeySet()));
+                plugin.wardrobe().plainName(player).toLowerCase(Locale.ROOT)), text.trim(), style, now + REMEMBER_NANOS, ConcurrentHashMap.newKeySet()));
     }
 
     /** The message went the usual way, so nobody else sends it. */

@@ -1,5 +1,6 @@
 package dev.bloomie;
 
+import dev.bloomie.style.Kind;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -29,6 +30,11 @@ public final class Messages {
 
     /** Texts that are not in the file, because it is from an older version, come from the bundled one. */
     void use(YamlConfiguration messages) {
+        for (Kind kind : Kind.values()) {
+            // files of 1.0 have off without quotes, and YAML reads that as false
+            String off = messages.getString(kind.key + ".false");
+            if (off != null && !messages.isSet(kind.key + ".off")) messages.set(kind.key + ".off", off);
+        }
         messages.setDefaults(bundled);
         file = messages;
     }

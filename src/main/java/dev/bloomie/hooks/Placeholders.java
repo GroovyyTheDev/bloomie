@@ -14,7 +14,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * PlaceholderAPI values: %bloomie_name%, %bloomie_name_mini% and %bloomie_name_color%, %bloomie_chat_color% and
- * %bloomie_chat_color_mini% for the front of a message, and for menus %bloomie_chat_style%, %bloomie_chat_has_[style]% and %bloomie_chat_preview_[style]%, and the same with name instead of chat.
+ * %bloomie_chat_color_mini% for the front of a message, and for menus %bloomie_chat_style%, %bloomie_chat_has_[style]%
+ * and %bloomie_chat_preview_[style]%, and the same with name instead of chat.
  */
 public final class Placeholders extends PlaceholderExpansion {
 
@@ -39,6 +40,12 @@ public final class Placeholders extends PlaceholderExpansion {
     @Override
     public @NotNull String getVersion() {
         return plugin.getPluginMeta().getVersion();
+    }
+
+    /** PlaceholderAPI forgets the values when this plugin is turned off. */
+    @Override
+    public @NotNull String getRequiredPlugin() {
+        return plugin.getName();
     }
 
     @Override

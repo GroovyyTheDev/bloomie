@@ -92,10 +92,21 @@ class StyleReaderTest {
 
     @Test
     void colorsWithoutQuotesAreFound() {
-        StyleReader reader = new StyleReader(problems);
-        StyleReader.findUnquoted("# mint: #7dffc4\nrose: \"#ff7aa8\" # pink\nmint: #7dffc4\ngold: { bold: true }\n", problems);
-        assertEquals(1, problems.size(), problems.toString());
-        assertTrue(problems.getFirst().contains("mint: \"#7dffc4\""));
+        StyleReader.findUnquoted("""
+                # mint: #7dffc4
+                rose: "#ff7aa8" # pink, #ff7aa8
+                mint: #7dffc4
+                title: #ff7aa8Hello
+                ocean: [#00c6ff, #0072ff]
+                sunset: ["#ff512f", #ffd200]
+                candy: { colors: #ff9ac1, pattern: repeat }
+                gold: { bold: true } # such as #ffcc33
+                """, problems);
+        assertEquals(List.of("a colour needs quotes, in line 3: mint: \"#7dffc4\"",
+                "a colour needs quotes, in line 4: title: \"#ff7aa8Hello\"",
+                "a colour needs quotes, in line 5: ocean: [\"#00c6ff\", \"#0072ff\"]",
+                "a colour needs quotes, in line 6: sunset: [\"#ff512f\", \"#ffd200\"]",
+                "a colour needs quotes, in line 7: candy: { colors: \"#ff9ac1\", pattern: repeat }"), problems);
     }
 
     @Test
@@ -109,6 +120,8 @@ class StyleReaderTest {
         assertNull(StyleReader.custom("red ".repeat(7)));
         assertNull(StyleReader.custom("red" + " bold".repeat(50)));
         assertEquals(TextColor.color(0xff77aa), StyleReader.color("#f7a"));
+        // digits of another script, which a database can refuse
+        assertNull(StyleReader.custom("#\uff11\uff12\uff13\uff14\uff15\uff16"));
     }
 
     @Test

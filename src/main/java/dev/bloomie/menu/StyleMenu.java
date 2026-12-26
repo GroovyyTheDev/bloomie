@@ -33,19 +33,20 @@ import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** A menu a player has open. The file it is made from says what is in it. */
 public final class StyleMenu implements InventoryHolder {
 
     /** What is in a slot. The style is null for the other items. */
-    private record Shown(MenuItem item, @Nullable Style style) {
+    private record Shown(MenuItem look, @Nullable Style style) {
         boolean isSame(@Nullable Shown other) {
-            return other != null && other.item == item && other.style == style;
+            return other != null && other.look == look && other.style == style;
         }
     }
 
@@ -100,8 +101,9 @@ public final class StyleMenu implements InventoryHolder {
         int pagesBefore = pages;
         Shown[] now = new Shown[shown.length];
         // the ones they can use come first
-        List<Style> styles = layout.loose(plugin.config()).stream()
-                .sorted(Comparator.comparing(style -> !plugin.config().mayUse(player, layout.kind(), style))).toList();
+        Map<Boolean, List<Style>> loose = layout.loose(plugin.config()).stream()
+                .collect(Collectors.partitioningBy(style -> plugin.config().mayUse(player, layout.kind(), style)));
+        List<Style> styles = Stream.concat(loose.get(true).stream(), loose.get(false).stream()).toList();
         int perPage = layout.styleSlots().size();
         pages = layout.pages(styles.size());
         page = Math.min(page, pages - 1);
@@ -124,7 +126,7 @@ public final class StyleMenu implements InventoryHolder {
         for (int slot = 0; slot < now.length; slot++) {
             Shown item = now[slot];
             if (item == null) inventory.setItem(slot, null);
-            else if (turned || !item.isSame(shown[slot]) || item.item.isLive()) inventory.setItem(slot, item(item));
+            else if (turned || !item.isSame(shown[slot]) || item.look.isLive()) inventory.setItem(slot, item(item));
             shown[slot] = item;
         }
         drawnPage = page;
@@ -138,15 +140,15 @@ public final class StyleMenu implements InventoryHolder {
 
     private boolean visible(Shown item) {
         if (item.style == null) {
-            if (item.item.does(Action.Type.PREVIOUS) && page == 0) return false;
-            if (item.item.does(Action.Type.NEXT) && page + 1 >= pages) return false;
-            if (item.item.does(Action.Type.OFF) && plugin.wardrobe().worn(player, layout.kind()) == null) return false;
+            if (item.look.does(Action.Type.PREVIOUS) && page == 0) return false;
+            if (item.look.does(Action.Type.NEXT) && page + 1 >= pages) return false;
+            if (item.look.does(Action.Type.OFF) && plugin.wardrobe().worn(player, layout.kind()) == null) return false;
         }
-        return item.item.view().met(player, text -> plain(text, item.style));
+        return item.look.view().met(player, text -> plain(text, item.style));
     }
 
     private ItemStack item(Shown item) {
-        MenuItem look = item.item;
+        MenuItem look = item.look;
         ItemStack stack = stack(look.material() == null ? null : plain(look.material(), item.style), item.style);
         stack.setAmount(look.amount());
         stack.editMeta(meta -> {
@@ -229,14 +231,24 @@ public final class StyleMenu implements InventoryHolder {
 
     public void click(int slot, ClickType type) {
         Shown clicked = slot < 0 || slot >= shown.length ? null : shown[slot];
-        List<Action> actions = clicked == null ? null : clicked.item.clicks().get(type);
-        if (actions == null || actions.isEmpty()) return;
+        List<Action> actions = clicked == null ? null : clicked.look.clicks().get(type);
+        // one at a time, in all menus, or something for one use could be taken several times before its commands have run
+        if (actions == null || actions.isEmpty() || !plugin.clicking().add(player.getUniqueId())) return;
+        Runnable done = () -> plugin.clicking().remove(player.getUniqueId());
         // not while the server still works on the click
-        player.getScheduler().execute(plugin, () -> {
-            boolean allowed = clicked.item.click().met(player, text -> plain(text, clicked.style));
-            for (Action action : allowed ? actions : clicked.item.click().otherwise()) run(action, clicked.style);
-            if (isOpen()) draw();
-        }, null, 1);
+        boolean comes = player.getScheduler().execute(plugin, () -> {
+            try {
+                if (isOpen() && visible(clicked)) {
+                    boolean allowed = clicked.look.click().met(player, text -> plain(text, clicked.style));
+                    for (Action action : allowed ? actions : clicked.look.click().otherwise()) run(action, clicked.style);
+                }
+                if (isOpen()) draw();
+            } finally {
+                // after the commands of the console, which wait there as well
+                Bukkit.getGlobalRegionScheduler().execute(plugin, done);
+            }
+        }, done, 1);
+        if (!comes) done.run();
     }
 
     private void run(Action action, @Nullable Style style) {

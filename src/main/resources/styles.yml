@@ -12,7 +12,7 @@
 #     pattern: repeat      fade (a gradient), repeat (the colours in turn) or random (a random one for every letter)
 #     glow: true           white letters with a shadow in these colours
 #     bold: true           also italic, underlined, strikethrough and obfuscated
-#     name: "Candy Cane"   how it is called in the menu
+#     name: "Candy Cane"   its name in the menu
 #     icon: pink_dye       its item in the menu
 #     for: chat            only for chat, or only for name
 

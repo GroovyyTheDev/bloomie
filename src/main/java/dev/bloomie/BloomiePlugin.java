@@ -16,17 +16,22 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
+import org.yaml.snakeyaml.error.MarkedYAMLException;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Bloomie: colours for messages and names. This class starts the parts and hands them to each other. */
+/** Bloomie: colours for messages and names. */
 public class BloomiePlugin extends JavaPlugin {
 
     private volatile Config config;
@@ -34,6 +39,9 @@ public class BloomiePlugin extends JavaPlugin {
     private Messages messages;
     private Wardrobe wardrobe;
     private SentChat sent;
+    private final Set<UUID> clicking = ConcurrentHashMap.newKeySet();
+    /** What was wrong in the files when they were last read. */
+    private List<String> problems = List.of();
 
     @Override
     public void onEnable() {
@@ -53,6 +61,19 @@ public class BloomiePlugin extends JavaPlugin {
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) new Placeholders(this).register();
         Bukkit.getOnlinePlayers().forEach(wardrobe::join);
         Bukkit.getOnlinePlayers().forEach(sent::join);
+        new Stats(this, () -> config.stats, this::uses).start();
+    }
+
+    /** For the statistics. */
+    private List<String> uses() {
+        List<String> uses = new ArrayList<>();
+        for (String plugin : List.of("PlaceholderAPI", "LuckPerms", "Essentials")) {
+            if (getServer().getPluginManager().isPluginEnabled(plugin)) uses.add(plugin.toLowerCase(Locale.ROOT));
+        }
+        if (config.database != null) uses.add("database");
+        if (!config.needPermission) uses.add("no-permissions");
+        if (menus.size() > Kind.values().length) uses.add("own-menus");
+        return uses;
     }
 
     private void register(String name, TabExecutor executor) {
@@ -78,24 +99,26 @@ public class BloomiePlugin extends JavaPlugin {
      * @return false if one of them is not valid YAML. Nothing changes then, and the console says where the mistake is.
      */
     public boolean reload() {
+        problems = new ArrayList<>();
         YamlConfiguration newConfig = read("config.yml");
         YamlConfiguration newStyles = read("styles.yml");
         YamlConfiguration newMessages = read("messages.yml");
         Map<String, YamlConfiguration> newMenus = readMenus();
         if (newConfig == null || newStyles == null || newMessages == null || newMenus == null) return false;
 
-        List<String> problems = new ArrayList<>();
-        StyleReader reader = new StyleReader(problems);
-        Map<String, Style> styles = reader.read(newStyles);
-        findUnquoted("styles.yml", problems);
-        report("styles.yml", problems);
-        config = new Config(newConfig, styles, problems);
-        report("config.yml", problems);
+        List<String> found = new ArrayList<>();
+        Map<String, Style> styles = new StyleReader(found).read(newStyles);
+        report("styles.yml", found);
+        config = new Config(newConfig, styles, found);
+        report("config.yml", found);
         Map<String, Layout> layouts = new TreeMap<>();
         newMenus.forEach((name, yaml) -> {
-            layouts.put(name, Layout.read(yaml, name.equals(Kind.NAME.key) ? Kind.NAME : Kind.CHAT, config, problems));
-            findUnquoted(file(name), problems);
-            report(file(name), problems);
+            Layout layout = Layout.read(yaml, name.equals(Kind.NAME.key) ? Kind.NAME : Kind.CHAT, config, found);
+            for (String other : layout.opens()) {
+                if (!newMenus.containsKey(other.toLowerCase(Locale.ROOT))) found.add("there is no menu called '" + other + "' for [menu]");
+            }
+            layouts.put(name, layout);
+            report(file(name), found);
         });
         menus = layouts;
         messages.use(newMessages);
@@ -120,17 +143,12 @@ public class BloomiePlugin extends JavaPlugin {
         return read.containsValue(null) ? null : read;
     }
 
-    private void findUnquoted(String name, List<String> problems) {
-        try {
-            StyleReader.findUnquoted(Files.readString(getDataPath().resolve(name)), problems);
-        } catch (IOException e) {
-            getLogger().warning(name + " could not be checked for missing quotes: " + e.getMessage());
-        }
-    }
-
-    private void report(String file, List<String> problems) {
-        problems.stream().distinct().forEach(problem -> getLogger().warning(file + ": " + problem));
-        problems.clear();
+    private void report(String file, List<String> found) {
+        found.stream().distinct().map(problem -> file + ": " + problem).forEach(problem -> {
+            getLogger().warning(problem);
+            problems.add(problem);
+        });
+        found.clear();
     }
 
     private @Nullable YamlConfiguration read(String name) {
@@ -138,12 +156,22 @@ public class BloomiePlugin extends JavaPlugin {
         if (!file.exists()) saveResource(name, false);
         YamlConfiguration yaml = new YamlConfiguration();
         try {
+            List<String> found = new ArrayList<>();
+            StyleReader.findUnquoted(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8), found);
+            report(name, found);
             yaml.load(file);
             return yaml;
-        } catch (IOException | InvalidConfigurationException e) {
-            getLogger().severe(name + " cannot be read: " + e.getMessage());
-            return null;
+        } catch (IOException e) {
+            getLogger().severe(name + " cannot be read: " + e);
+        } catch (InvalidConfigurationException e) {
+            if (e.getCause() instanceof MarkedYAMLException mistake && mistake.getProblemMark() != null) {
+                getLogger().severe(name + " has a mistake near line " + (mistake.getProblemMark().getLine() + 1)
+                        + ", often a missing quote or wrong spaces in that line or the one above: " + e.getMessage());
+            } else {
+                getLogger().severe(name + " cannot be read. Texts and colours with a # in them need quotes.");
+            }
         }
+        return null;
     }
 
     /** The settings in use. A reload replaces them, so take them once and use that for everything that belongs together. */
@@ -158,6 +186,15 @@ public class BloomiePlugin extends JavaPlugin {
 
     public List<String> menus() {
         return List.copyOf(menus.keySet());
+    }
+
+    public List<String> problems() {
+        return problems;
+    }
+
+    /** Players whose click in a menu is not finished yet. */
+    public Set<UUID> clicking() {
+        return clicking;
     }
 
     public Messages messages() {

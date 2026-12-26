@@ -72,7 +72,6 @@ public final class Text {
         });
     }
 
-    /** The colours of Minecraft in the order of their codes, 0 to f. */
     private static NamedTextColor named(char code) {
         return switch (code) {
             case '0' -> NamedTextColor.BLACK;

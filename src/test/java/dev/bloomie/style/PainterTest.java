@@ -68,13 +68,13 @@ class PainterTest {
     }
 
     @Test
-    void theFirstLetter() {
+    void firstGivesTheLookOfTheFirstLetter() {
         assertEquals(TextColor.color(0xff0000), Painter.first(FADE).color());
         assertEquals(NamedTextColor.RED, Painter.first(FRAME).color());
     }
 
     @Test
-    void whereTheMessageIs() {
+    void theMessageIsFoundInALine() {
         assertEquals(7, Painter.find("Alice: a", "a"));
         assertEquals(-1, Painter.find("Alice joined", "a"));
         assertEquals(5, Painter.find("Bob: HELLO", "hello")); // filters against capitals

@@ -14,8 +14,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.EnumSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
@@ -24,11 +26,11 @@ import java.util.regex.Pattern;
  * What every player wears. What they picked is saved on the player, and in a database if there is one.
  *
  * <p>Once a second Bloomie looks whether something about a player changed: a permission that ran out, or a nickname. Chat
- * messages and placeholders only read the result, and never wait for a permission plugin.
+ * messages and the placeholders for names only read the result.
  */
 public final class Wardrobe {
 
-    /** Saved when a player turned their style off, so they do not get the standard one instead. */
+    /** Saved when a player turned their style off, so they do not get the default one instead. */
     private static final String NONE = "none";
     /** Would be read as colours or tags by the plugin that shows a placeholder. */
     private static final Pattern CODES = Pattern.compile("[&§<>\\\\]");
@@ -49,9 +51,11 @@ public final class Wardrobe {
         /** The display name from before Bloomie, and the one it made of that. */
         volatile @Nullable Component original;
         volatile @Nullable Component painted;
+        /** The settings the name was made with. */
+        @Nullable Config config;
         boolean inTab;
-        /** Counts what the player picked on this server, so an answer of the database from before that is not used. */
-        volatile int picks;
+        /** What they picked since the database was asked, so its answer is not used for that. */
+        final Set<Kind> picked = EnumSet.noneOf(Kind.class);
 
         Outfit(String name) {
             nameLegacy = name;
@@ -74,34 +78,51 @@ public final class Wardrobe {
     void use(@Nullable Database.Login login) {
         Database old = database;
         if (Objects.equals(old == null ? null : old.login(), login)) return;
-        database = login == null ? null : new Database(login, plugin.getLogger());
-        if (old != null) old.stop();
+        database = login == null ? null : new Database(login, plugin.getLogger(), plugin.getDataPath().resolve("unsaved-picks.txt"));
+        Database next = database;
+        if (old != null) {
+            if (next != null) old.handOver(next);
+            old.stop();
+        }
+        if (next == null) return;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (outfits.containsKey(player.getUniqueId())) player.getScheduler().execute(plugin, () -> sync(player), null, 1);
+        }
     }
 
     void join(Player player) {
-        outfits.put(player.getUniqueId(), new Outfit(player.getName()));
+        Outfit outfit = new Outfit(player.getName());
+        outfits.put(player.getUniqueId(), outfit);
         update(player);
-        load(player);
-        player.getScheduler().runAtFixedRate(plugin, task -> update(player), null, 20, 20);
+        sync(player);
+        keepUp(player, outfit);
     }
 
-    /** What the player picked on another server. Until it is here they have what they had on this one. */
-    private void load(Player player) {
-        Database from = database;
-        Outfit outfit = outfits.get(player.getUniqueId());
-        if (from == null || outfit == null) return;
-        int before = outfit.picks;
-        from.load(player.getUniqueId()).thenAccept(saved -> player.getScheduler().execute(plugin, () -> {
-            if (outfit.picks != before) return;
-            if (saved == null) {
-                Database.Picks here = picks(player);
-                if (here.chat() != null || here.name() != null) from.save(player.getUniqueId(), here);
-                return;
-            }
-            store(player, Kind.CHAT, saved.chat());
-            store(player, Kind.NAME, saved.name());
+    /** Not a repeating task, because newer versions of Paper cancel those while a player looks at the death screen. */
+    private void keepUp(Player player, Outfit outfit) {
+        player.getScheduler().execute(plugin, () -> {
+            if (outfits.get(player.getUniqueId()) != outfit) return;
+            keepUp(player, outfit);
             update(player);
-        }, null, 1)).exceptionally(error -> null); // the database has told the console
+        }, null, 20);
+    }
+
+    /** Asks what the player picked on another server. Until the answer is here they have what they had on this one. */
+    private void sync(Player player) {
+        Database asked = database;
+        Outfit outfit = outfits.get(player.getUniqueId());
+        if (asked == null || outfit == null) return;
+        outfit.picked.clear();
+        asked.load(player.getUniqueId()).thenAccept(saved -> player.getScheduler().execute(plugin, () -> {
+            if (asked != database) return;
+            Database.Picks here = picks(player);
+            for (Kind kind : Kind.values()) {
+                if (outfit.picked.contains(kind)) continue;
+                if (saved != null) store(player, kind, saved.of(kind));
+                else if (here.of(kind) != null) asked.save(player.getUniqueId(), kind, here);
+            }
+            update(player);
+        }, null, 1));
     }
 
     private Database.Picks picks(Player player) {
@@ -115,16 +136,18 @@ public final class Wardrobe {
     }
 
     /** After a player or an admin changed what is picked. */
-    private void changed(Player player) {
+    private void changed(Player player, Kind kind) {
         Outfit outfit = outfits.get(player.getUniqueId());
-        if (outfit != null) outfit.picks++;
+        if (outfit != null) outfit.picked.add(kind);
         Database to = database;
-        if (to != null) to.save(player.getUniqueId(), picks(player));
+        if (to != null) to.save(player.getUniqueId(), kind, picks(player));
         update(player);
     }
 
     void quit(Player player) {
         outfits.remove(player.getUniqueId());
+        Database asked = database;
+        if (asked != null) asked.forget(player.getUniqueId());
         heads.show(player, null);
     }
 
@@ -132,10 +155,12 @@ public final class Wardrobe {
     void clear() {
         for (Player player : Bukkit.getOnlinePlayers()) {
             Outfit outfit = outfits.remove(player.getUniqueId());
-            if (outfit != null && Bukkit.isOwnedByCurrentRegion(player)) rename(player, outfit, null);
+            if (outfit != null && Bukkit.isOwnedByCurrentRegion(player)) rename(player, outfit, null, plugin.config());
         }
         heads.clear();
+        Database last = database;
         use(null);
+        if (last != null) last.await();
     }
 
     /** The style a player has now, or null. */
@@ -172,28 +197,30 @@ public final class Wardrobe {
     /** Saves what a player picked, or that they want nothing if the style is null. */
     public void pick(Player player, Kind kind, @Nullable Style style) {
         store(player, kind, style == null ? NONE : style.id());
-        changed(player);
+        changed(player, kind);
     }
 
     /** Forgets what a player picked. */
     public void reset(Player player) {
         for (Kind kind : Kind.values()) store(player, kind, null);
-        changed(player);
+        for (Kind kind : Kind.values()) changed(player, kind);
     }
 
     /** Works out what a player wears. On the thread of the player. */
     public void update(Player player) {
         Outfit outfit = outfits.get(player.getUniqueId());
         if (outfit == null) return;
+        Config config = plugin.config();
         outfit.codes = player.hasPermission("bloomie.codes");
-        outfit.chat = choose(player, Kind.CHAT, outfit);
-        Style name = choose(player, Kind.NAME, outfit);
+        outfit.chat = choose(player, Kind.CHAT, outfit, config);
+        Style name = choose(player, Kind.NAME, outfit, config);
 
         Component shown = player.displayName();
         Component expected = outfit.painted == null ? outfit.original : outfit.painted;
         boolean renamed = shown != expected && !shown.equals(expected);
         if (renamed) outfit.original = shown;
-        if (renamed || !Objects.equals(name, outfit.name)) rename(player, outfit, name);
+        if (renamed || config != outfit.config || !Objects.equals(name, outfit.name)) rename(player, outfit, name, config);
+        outfit.config = config;
         outfit.name = name;
     }
 
@@ -204,8 +231,7 @@ public final class Wardrobe {
         if (painted != null && player.displayName().equals(outfit.original)) player.displayName(painted);
     }
 
-    private @Nullable Style choose(Player player, Kind kind, Outfit outfit) {
-        Config config = plugin.config();
+    private @Nullable Style choose(Player player, Kind kind, Outfit outfit, Config config) {
         String picked = player.getPersistentDataContainer().get(keys.get(kind), PersistentDataType.STRING);
         if (NONE.equals(picked)) return null;
         if (picked != null) {
@@ -220,7 +246,7 @@ public final class Wardrobe {
         return config.standard(player, kind);
     }
 
-    private void rename(Player player, Outfit outfit, @Nullable Style style) {
+    private void rename(Player player, Outfit outfit, @Nullable Style style, Config config) {
         Component original = outfit.original == null ? player.displayName() : outfit.original;
         String real = player.getName();
         boolean nickname = !plain(original).contains(real);
@@ -237,7 +263,6 @@ public final class Wardrobe {
         Component part = name;
         Component whole = !paint ? null : nickname ? name
                 : original.replaceText(change -> change.matchLiteral(real).once().replacement(part));
-        Config config = plugin.config();
         if (whole != null && config.nameInChat) {
             player.displayName(whole);
             outfit.painted = player.displayName();
@@ -246,7 +271,8 @@ public final class Wardrobe {
             outfit.painted = null;
         }
         if (whole != null && config.nameInTab) {
-            player.playerListName(whole);
+            // everyone online gets a packet for this, so only when it is a new one
+            if (!whole.equals(player.playerListName())) player.playerListName(whole);
             outfit.inTab = true;
         } else if (outfit.inTab) {
             player.playerListName(null);

@@ -17,22 +17,20 @@ import java.util.stream.Collectors;
 record Action(Type type, String value) {
 
     enum Type {
-        /** The player runs a command. */
-        PLAYER,
-        /** The console runs a command. */
-        CONSOLE,
-        MESSAGE, BROADCAST, SOUND,
+        PLAYER(true), CONSOLE(true), MESSAGE(true), BROADCAST(true), SOUND(true),
         /** Opens another menu. */
-        MENU,
-        CLOSE,
+        MENU(true),
+        CLOSE(false),
         /** Uses the style of the item, or turns it off if it is in use. */
-        PICK,
+        PICK(false),
         /** Turns off the style in use. */
-        OFF,
-        NEXT, PREVIOUS;
+        OFF(false),
+        NEXT(false), PREVIOUS(false);
 
-        private boolean needsValue() {
-            return ordinal() <= MENU.ordinal();
+        private final boolean needsValue;
+
+        Type(boolean needsValue) {
+            this.needsValue = needsValue;
         }
     }
 
@@ -47,7 +45,7 @@ record Action(Type type, String value) {
             if (type == null) {
                 problems.add(where + ": '" + line + "' has to start with one of " + Arrays.stream(Type.values())
                         .map(one -> "[" + one.name().toLowerCase(Locale.ROOT) + "]").collect(Collectors.joining(" ")));
-            } else if (type.needsValue() && matcher.group(2).isBlank()) {
+            } else if (type.needsValue && matcher.group(2).isBlank()) {
                 problems.add(where + ": there is nothing after " + line);
             } else if (type == Type.SOUND && sound(matcher.group(2)) == null) {
                 problems.add(where + ": '" + line + "' is not a sound, use something like [sound] ui.button.click 0.5 1");
