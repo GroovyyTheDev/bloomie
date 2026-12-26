@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -224,6 +225,43 @@ class BloomieTest {
         assertEquals(Material.GRAY_DYE, items.getItem(1).getType());
         click((StyleMenu) items.getHolder(), 1);
         assertNull(worn(Kind.CHAT));
+    }
+
+    @Test
+    void menusOfSeveralPlayersDoNotMixUp() throws IOException {
+        Files.writeString(new File(plugin.getDataFolder(), "menus/own.yml").toPath(), """
+                menu_title: "{player}"
+                size: 9
+                type: name
+                styles: { slots: 0, unlocked: { display_name: "{title}", lore: ["{sample}"] } }
+                items:
+                  who: { material: stone, slot: 7, display_name: "{name}" }
+                  same: { material: stone, slot: 8, display_name: "all" }
+                """);
+        assertTrue(plugin.reload());
+        PlayerMock other = server.addPlayer("Alex");
+        for (PlayerMock one : List.of(player, other, player)) {
+            StyleMenu.open(plugin, one, plugin.menu("own"));
+            var items = one.getOpenInventory().getTopInventory();
+            assertEquals(one.getName(), plain(one.getOpenInventory().title()));
+            assertEquals(one.getName(), plain(items.getItem(0).lore().getFirst()));
+            assertEquals(one.getName(), plain(items.getItem(7).getItemMeta().displayName()));
+            assertEquals("all", plain(items.getItem(8).getItemMeta().displayName()));
+            items.getItem(8).setAmount(5); // what happens to it in one menu stays there
+            items.setItem(8, null);
+        }
+        StyleMenu.open(plugin, other, plugin.menu("own"));
+        assertEquals(1, other.getOpenInventory().getTopInventory().getItem(8).getAmount());
+    }
+
+    @Test
+    void aReloadChangesTheItemsOfMenus() throws IOException {
+        player.performCommand("chatcolor");
+        Path file = new File(plugin.getDataFolder(), "messages.yml").toPath();
+        Files.writeString(file, Files.readString(file).replace("This is how your messages look", "Another example"));
+        assertTrue(plugin.reload());
+        player.performCommand("chatcolor");
+        assertEquals("Another example", plain(player.getOpenInventory().getTopInventory().getItem(0).lore().getFirst()));
     }
 
     @Test

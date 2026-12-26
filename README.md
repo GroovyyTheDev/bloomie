@@ -70,7 +70,7 @@ Every letter of a gradient that gets its own colour makes a message bigger, and 
 | Time for the server to handle it | 0.12 ms | 0.15 ms |
 | The same message without Bloomie | 0.04 ms | 0.02 ms |
 
-The server handles chat next to the game, so none of this holds up a tick. Once a second Bloomie looks whether a player's permissions or nickname changed, which takes 0.2 µs for each of them. The placeholders for names only read the result, in less than 0.1 µs.
+The server handles chat next to the game, so none of this holds up a tick. Once a second Bloomie looks whether a player's permissions or nickname changed, which takes 0.2 µs for each of them. Opening a menu takes 0.05 ms. The placeholders for names only read the result, in less than 0.1 µs.
 
 <sub>Median of three rounds of 2000 messages with two players on Paper 1.21.11, 1.5 GB heap, on a cloud server with 4 cores. The times come from `bench`: build it with `./gradlew :bench:jar`, put it next to Bloomie and use `/bloomiebench <player>`.</sub>
 

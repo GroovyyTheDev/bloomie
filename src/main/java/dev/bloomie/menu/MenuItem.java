@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -77,7 +78,12 @@ record MenuItem(@Nullable String material, int amount, @Nullable Integer modelDa
 
     /** Whether it shows a value of another plugin, which can change at any time. */
     boolean isLive() {
-        return Stream.concat(Stream.of(material, name), lore.stream()).anyMatch(text -> text != null && text.indexOf('%') >= 0);
+        return texts().anyMatch(text -> text.indexOf('%') >= 0);
+    }
+
+    /** All that can have values in it. */
+    Stream<String> texts() {
+        return Stream.concat(Stream.of(material, name).filter(Objects::nonNull), lore.stream());
     }
 
     boolean does(Action.Type type) {

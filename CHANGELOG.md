@@ -11,6 +11,7 @@ Colours
 - Players with the same name colour could see each other while invisible
 
 Menus
+- Items that look the same for everyone are only made once, so menus open faster
 - Many fast clicks could run the commands of an item several times
 - The console names items that never show, menus that do not exist and colours without quotes
 

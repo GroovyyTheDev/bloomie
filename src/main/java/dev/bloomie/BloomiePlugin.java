@@ -4,6 +4,7 @@ import dev.bloomie.command.BloomieCommand;
 import dev.bloomie.command.StyleCommand;
 import dev.bloomie.hooks.Placeholders;
 import dev.bloomie.menu.Layout;
+import dev.bloomie.menu.ReadyItems;
 import dev.bloomie.menu.StyleMenu;
 import dev.bloomie.style.Kind;
 import dev.bloomie.style.Style;
@@ -36,6 +37,7 @@ public class BloomiePlugin extends JavaPlugin {
 
     private volatile Config config;
     private volatile Map<String, Layout> menus = Map.of();
+    private volatile ReadyItems readyItems = new ReadyItems();
     private Messages messages;
     private Wardrobe wardrobe;
     private SentChat sent;
@@ -122,6 +124,7 @@ public class BloomiePlugin extends JavaPlugin {
         });
         menus = layouts;
         messages.use(newMessages);
+        readyItems = new ReadyItems();
         wardrobe.use(config.database);
         return true;
     }
@@ -182,6 +185,10 @@ public class BloomiePlugin extends JavaPlugin {
     /** A menu by the name of its file, or null. */
     public @Nullable Layout menu(String name) {
         return menus.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    public ReadyItems readyItems() {
+        return readyItems;
     }
 
     public List<String> menus() {

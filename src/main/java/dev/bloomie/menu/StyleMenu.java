@@ -148,6 +148,17 @@ public final class StyleMenu implements InventoryHolder {
     }
 
     private ItemStack item(Shown item) {
+        if (!item.look.texts().allMatch(this::isForEveryone)) return make(item);
+        return plugin.readyItems().item(item.look, item.style, page, pages, () -> make(item));
+    }
+
+    /** Whether nothing about the player is in it. */
+    private boolean isForEveryone(String written) {
+        return written.indexOf('%') < 0 && !written.contains("{name}") && !written.contains("{player}")
+                && (layout.kind() != Kind.NAME || !written.contains("{sample}"));
+    }
+
+    private ItemStack make(Shown item) {
         MenuItem look = item.look;
         ItemStack stack = stack(look.material() == null ? null : plain(look.material(), item.style), item.style);
         stack.setAmount(look.amount());
@@ -201,6 +212,11 @@ public final class StyleMenu implements InventoryHolder {
     }
 
     private Component text(String written, @Nullable Style style) {
+        if (!isForEveryone(written)) return parse(written, style);
+        return plugin.readyItems().text(written, style, page, pages, () -> parse(written, style));
+    }
+
+    private Component parse(String written, @Nullable Style style) {
         List<TagResolver> tags = new ArrayList<>();
         if (written.indexOf('{') >= 0) {
             boolean name = layout.kind() == Kind.NAME;
