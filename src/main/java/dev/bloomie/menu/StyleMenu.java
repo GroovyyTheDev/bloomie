@@ -249,7 +249,7 @@ public final class StyleMenu implements InventoryHolder {
         Shown clicked = slot < 0 || slot >= shown.length ? null : shown[slot];
         List<Action> actions = clicked == null ? null : clicked.look.clicks().get(type);
         // one at a time, in all menus, or something for one use could be taken several times before its commands have run
-        if (actions == null || actions.isEmpty() || !plugin.clicking().add(player.getUniqueId())) return;
+        if (actions == null || actions.isEmpty() && clicked.look().click().otherwise().isEmpty() || !plugin.clicking().add(player.getUniqueId())) return;
         Runnable done = () -> plugin.clicking().remove(player.getUniqueId());
         // not while the server still works on the click
         boolean comes = player.getScheduler().execute(plugin, () -> {

@@ -2,6 +2,7 @@
 
 ## 1.2.0
 
+- `/bloomie create <name> <colours>` makes a style in the game, for example `/bloomie create candy #ff9ac1 #ffffff bold`
 - `/bloomie reload` lists every mistake in the files in the chat, with the line if a file cannot be read
 
 ## 1.1.0

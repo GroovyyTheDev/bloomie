@@ -36,7 +36,8 @@ To have the same colours on every server of a network, give them [one MySQL or M
 | `/chatcolor`, `/namecolor` | Open the menu | `bloomie.use` (everyone) |
 | `/chatcolor <style>` | Use a style, or `off` for none | `bloomie.use` and `bloomie.chat.<style>` |
 | `/chatcolor #ff7aa8 #7cc7ff bold` | Make your own, with up to 6 colours | `bloomie.custom.chat` (operators) |
-| `/bloomie give <player> <chat\|name> <style>` | Give someone a style, for example from a crate. `take` takes it away | `bloomie.admin` (operators) |
+| `/bloomie create <name> <colours>` | Make a style, for example `/bloomie create candy #ff9ac1 #ffffff bold` | `bloomie.admin` (operators) |
+| `/bloomie give <player> <chat\|name> <style>` | Give someone a style, for example from a crate. `take` takes it away | `bloomie.admin` |
 | `/bloomie reset <player>` | Remove the colours someone picked. They have to be online | `bloomie.admin` |
 | `/bloomie menu <menu> [player]` | Open one of your own menus | `bloomie.admin` |
 | `/bloomie reload` | Read the files again, and see what is wrong in them | `bloomie.admin` |

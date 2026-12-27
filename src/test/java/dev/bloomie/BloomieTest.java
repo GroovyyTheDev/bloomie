@@ -500,6 +500,55 @@ class BloomieTest {
     }
 
     @Test
+    void createAddsAStyle() throws IOException {
+        player.setOp(true);
+        chat();
+        Path file = plugin.getDataFolder().toPath().resolve("styles.yml");
+        String before = Files.readString(file);
+        player.performCommand("bloomie create Dusk #FF512F gold bold repeat");
+        String said = chat();
+        assertTrue(said.contains("Made the style Dusk. Its permissions are bloomie.chat.dusk and bloomie.name.dusk."), said);
+        assertEquals(before + "dusk: { colors: [\"#ff512f\", \"#ffaa00\"], bold: true, pattern: repeat }\n", Files.readString(file));
+        assertEquals(List.of(), plugin.problems());
+        player.performCommand("chatcolor dusk");
+        assertEquals("dusk", worn(Kind.CHAT));
+
+        player.performCommand("bloomie create no rainbow");
+        player.performCommand("bloomie create 2024 #ff7aa8");
+        assertTrue(Files.readString(file).endsWith("\"no\": rainbow\n\"2024\": \"#ff7aa8\"\n"));
+        assertNotNull(plugin.config().style("no"));
+        assertNotNull(plugin.config().style("2024"));
+        chat();
+    }
+
+    @Test
+    void createChangesNothingIfItCannotWork() throws IOException {
+        player.setOp(true);
+        chat();
+        Path file = plugin.getDataFolder().toPath().resolve("styles.yml");
+        String before = Files.readString(file);
+        for (String wrong : List.of("ocean red", "off red", "a:b red", "dusk", "dusk bold", "dusk reddish")) player.performCommand("bloomie create " + wrong);
+        assertEquals(before, Files.readString(file));
+
+        // written into the file by hand, and not read yet
+        Files.writeString(file, before + "dusk: red");
+        chat();
+        player.performCommand("bloomie create dusk blue");
+        assertTrue(chat().contains("styles.yml was not changed"));
+        assertEquals(before + "dusk: red", Files.readString(file));
+        player.performCommand("bloomie create dawn blue");
+        assertEquals(before + "dusk: red\ndawn: \"#5555ff\"\n", Files.readString(file));
+
+        Files.writeString(file, "mint: [red\n");
+        player.performCommand("bloomie create night blue");
+        assertEquals("mint: [red\n", Files.readString(file));
+
+        player.setOp(false);
+        player.performCommand("bloomie create night blue");
+        assertEquals("mint: [red\n", Files.readString(file));
+    }
+
+    @Test
     void giveOnlyTakesPlayerNames() {
         player.setOp(true);
         player.nextComponentMessage();

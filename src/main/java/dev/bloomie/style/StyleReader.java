@@ -23,6 +23,8 @@ public final class StyleReader {
 
     /** These turn a style off. YAML reads a bare off as false. */
     private static final Set<String> RESERVED = Set.of("off", "none", "false", "true");
+    /** Names that YAML takes for something else without quotes. */
+    private static final Pattern NEEDS_QUOTES = Pattern.compile("[^a-z].*|yes|no|on|y|n|null");
     /** The most colours in something a player types. */
     private static final int MAX_COLORS = 6;
     private static final int MAX_LENGTH = 200;
@@ -49,7 +51,7 @@ public final class StyleReader {
         Map<String, Style> styles = new LinkedHashMap<>();
         for (String key : file.getKeys(false)) {
             String id = key.toLowerCase(Locale.ROOT);
-            if (!id.matches("[a-z0-9_-]+") || RESERVED.contains(id)) {
+            if (!isName(id)) {
                 problems.add("'" + key + "' cannot be the name of a style: use a-z, 0-9, _ and -, and not on, off or none");
                 continue;
             }
@@ -57,6 +59,37 @@ public final class StyleReader {
             if (style != null && styles.putIfAbsent(id, style) != null) problems.add("there are two styles called " + id);
         }
         return styles;
+    }
+
+    /** Whether a style can be called this. */
+    public static boolean isName(String id) {
+        return id.matches("[a-z0-9_-]+") && !RESERVED.contains(id);
+    }
+
+    /**
+     * A line for styles.yml.
+     *
+     * @param words colours, {@code rainbow}, a pattern, {@code glow}, and looks such as {@code bold}
+     * @return null if there is no colour, or a word is none of them
+     */
+    public static @Nullable String line(String id, List<String> words) {
+        List<String> colors = new ArrayList<>();
+        Map<String, String> settings = new LinkedHashMap<>();
+        for (String word : words) {
+            String lower = word.toLowerCase(Locale.ROOT);
+            TextColor color = color(lower);
+            if (lower.equals("rainbow")) colors.add(lower);
+            else if (color != null) colors.add('"' + color.asHexString().toLowerCase(Locale.ROOT) + '"');
+            else if (lower.equals("glow") || TextDecoration.NAMES.value(lower) != null) settings.put(lower, "true");
+            else if (Arrays.stream(Colors.Pattern.values()).anyMatch(pattern -> pattern.name().equalsIgnoreCase(lower))) settings.put("pattern", lower);
+            else return null;
+        }
+        if (colors.isEmpty()) return null;
+        String look = colors.size() == 1 ? colors.getFirst() : "[" + String.join(", ", colors) + "]";
+        if (!settings.isEmpty()) {
+            look = "{ colors: " + look + settings.entrySet().stream().map(one -> ", " + one.getKey() + ": " + one.getValue()).collect(Collectors.joining()) + " }";
+        }
+        return (NEEDS_QUOTES.matcher(id).matches() ? '"' + id + '"' : id) + ": " + look;
     }
 
     /** YAML reads a colour without quotes as a comment, and it is gone without a word. */

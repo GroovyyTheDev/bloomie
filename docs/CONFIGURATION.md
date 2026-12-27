@@ -35,6 +35,8 @@ candy:
 | `icon` | Its item in the menu. Without this, a bottle in its colour |
 | `for` | `chat` or `name`, if it should not be used for both |
 
+In the game, `/bloomie create candy #ff9ac1 #ffffff repeat bold` adds a style at the end of this file, and it works right away. It takes colours, `rainbow`, `fade`, `repeat`, `random`, `glow` and looks such as `bold`. Everything that is already in the file stays as it is.
+
 The name of a style is part of its permission, so renaming one takes it away from the players who had it.
 
 ## config.yml

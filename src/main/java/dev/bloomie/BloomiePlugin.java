@@ -23,6 +23,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -127,6 +129,37 @@ public class BloomiePlugin extends JavaPlugin {
         readyItems = new ReadyItems();
         wardrobe.use(config.database);
         return true;
+    }
+
+    /**
+     * Adds a line to styles.yml. Everything else in the file stays as it was written.
+     *
+     * @return false if that is not possible, which the console explains
+     */
+    public synchronized boolean addStyle(String id, String line) {
+        try {
+            Path file = getDataPath().resolve("styles.yml").toRealPath(); // it can be a link
+            String text = Files.readString(file);
+            String more = text + (text.isEmpty() || text.endsWith("\n") ? "" : "\n") + line + "\n";
+            YamlConfiguration before = new YamlConfiguration();
+            before.loadFromString(text);
+            YamlConfiguration after = new YamlConfiguration();
+            after.loadFromString(more);
+            if (before.getKeys(false).stream().anyMatch(id::equalsIgnoreCase) || !after.getKeys(false).contains(id)) {
+                getLogger().severe("styles.yml is as it was. It already has a style called " + id + ", so use /bloomie reload.");
+                return false;
+            }
+            // all or nothing, so a full disk does not leave half a file
+            Path half = file.resolveSibling("styles.yml.tmp");
+            Files.writeString(half, more);
+            Files.move(half, file, StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (IOException e) {
+            getLogger().severe("styles.yml could not be written, and is as it was: " + e);
+        } catch (InvalidConfigurationException e) {
+            getLogger().severe("styles.yml has a mistake, so nothing was added. /bloomie reload says where it is.");
+        }
+        return false;
     }
 
     private static String file(String menu) {

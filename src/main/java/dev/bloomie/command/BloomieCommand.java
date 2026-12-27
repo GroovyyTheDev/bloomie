@@ -5,6 +5,8 @@ import dev.bloomie.menu.Layout;
 import dev.bloomie.menu.StyleMenu;
 import dev.bloomie.style.Kind;
 import dev.bloomie.style.Style;
+import dev.bloomie.style.StyleReader;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
@@ -17,14 +19,18 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
-/** {@code /bloomie give|take|reset|menu|reload}, for admins, ranks and crates. */
+/** {@code /bloomie create|give|take|reset|menu|reload}, for admins, ranks and crates. */
 public final class BloomieCommand implements TabExecutor {
 
     /** More would fill the whole chat. */
     private static final int MOST_PROBLEMS = 8;
+    private static final List<String> LOOKS = Stream.concat(Stream.of("#ff7aa8", "#7cc7ff", "rainbow", "bold", "italic", "underlined",
+            "strikethrough", "glow", "repeat", "random"), NamedTextColor.NAMES.keys().stream()).toList();
 
     private final BloomiePlugin plugin;
 
@@ -35,6 +41,7 @@ public final class BloomieCommand implements TabExecutor {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NotNull [] args) {
         switch (args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT)) {
+            case "create" -> create(sender, args);
             case "give" -> change(sender, args, true);
             case "take" -> change(sender, args, false);
             case "reset" -> reset(sender, args);
@@ -54,14 +61,42 @@ public final class BloomieCommand implements TabExecutor {
             plugin.messages().send(sender, "reloaded-with-problems", "count", plugin.config().size(),
                     "problems", plugin.problems().size(), "problem", plugin.problems().getFirst());
         }
-        List<String> problems = plugin.problems();
+        list(sender, plugin.problems());
+    }
+
+    private void list(CommandSender sender, List<String> problems) {
         problems.stream().limit(MOST_PROBLEMS).forEach(problem -> plugin.messages().line(sender, "problem", "problem", problem));
         if (problems.size() > MOST_PROBLEMS) plugin.messages().line(sender, "more-problems", "count", problems.size() - MOST_PROBLEMS);
+    }
+
+    private void create(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            help(sender);
+            return;
+        }
+        String id = args[1].toLowerCase(Locale.ROOT);
+        String line = StyleReader.line(id, Arrays.asList(args).subList(2, args.length));
+        if (!StyleReader.isName(id)) {
+            plugin.messages().send(sender, "wrong-name", "id", args[1]);
+        } else if (plugin.config().style(id) != null) {
+            plugin.messages().send(sender, "style-exists", "id", id);
+        } else if (line == null) {
+            plugin.messages().send(sender, "wrong-colors");
+        } else if (!plugin.addStyle(id, line)) {
+            plugin.messages().send(sender, "not-created");
+        } else if (!plugin.reload()) {
+            plugin.messages().send(sender, "reload-failed");
+            list(sender, plugin.problems());
+        } else {
+            Style style = plugin.config().style(id);
+            if (style != null) plugin.messages().send(sender, "created", "id", id, "style", style.title());
+        }
     }
 
     private void help(CommandSender sender) {
         line(sender, "Bloomie", plugin.getPluginMeta().getVersion());
         line(sender, "/chatcolor, /namecolor", "open the menu");
+        line(sender, "/bloomie create <name> <colours>", "make a style, for example sunset #ff512f #ffd200 bold");
         line(sender, "/bloomie give <player> <chat|name> <style>", "give someone the permission for a style");
         line(sender, "/bloomie take <player> <chat|name> <style>", "take it away again");
         line(sender, "/bloomie reset <player>", "remove the colours someone picked");
@@ -152,7 +187,9 @@ public final class BloomieCommand implements TabExecutor {
         boolean change = first.equals("give") || first.equals("take");
         List<String> options = List.of();
         if (args.length == 1) {
-            options = List.of("give", "take", "reset", "menu", "reload");
+            options = List.of("create", "give", "take", "reset", "menu", "reload");
+        } else if (first.equals("create")) {
+            if (args.length > 2) options = LOOKS;
         } else if (first.equals("menu")) {
             if (args.length == 2) options = plugin.menus();
             else if (args.length == 3) options = Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
