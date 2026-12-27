@@ -471,6 +471,34 @@ class BloomieTest {
         assertNotNull(plugin.config().style("ocean"));
     }
 
+    private String chat() {
+        StringBuilder all = new StringBuilder();
+        for (Component line = player.nextComponentMessage(); line != null; line = player.nextComponentMessage()) all.append(plain(line)).append('\n');
+        return all.toString();
+    }
+
+    @Test
+    void reloadShowsTheMistakesInTheChat() throws IOException {
+        player.setOp(true);
+        chat();
+        config("need-permision: false\nnames: { tabs: false }");
+        player.performCommand("bloomie reload");
+        String said = chat();
+        assertTrue(said.contains("mistakes in the files: 2\n- config.yml: "), said);
+        assertEquals(3, said.lines().count(), said);
+
+        Files.writeString(new File(plugin.getDataFolder(), "styles.yml").toPath(), "mint: red\nocean: [red\nrose: pink\n");
+        player.performCommand("bloomie reload");
+        said = chat();
+        assertTrue(said.contains("nothing changed") && said.contains("- styles.yml cannot be read: ") && said.contains("The mistake is in line 3"), said);
+
+        Files.writeString(new File(plugin.getDataFolder(), "styles.yml").toPath(), "ocean: [#00c6ff, #0072ff]\n");
+        player.performCommand("bloomie reload");
+        said = chat();
+        assertTrue(said.contains("- styles.yml: a colour needs quotes, in line 1"), said);
+        assertFalse(said.contains("cannot be read: "), said);
+    }
+
     @Test
     void giveOnlyTakesPlayerNames() {
         player.setOp(true);

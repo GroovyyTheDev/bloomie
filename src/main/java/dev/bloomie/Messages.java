@@ -66,4 +66,10 @@ public final class Messages {
         if (text.isEmpty()) return;
         to.sendMessage(parse(text("prefix") + text, values));
     }
+
+    /** One line of several, without the prefix. */
+    public void line(CommandSender to, String key, Object... values) {
+        String text = text(key);
+        if (!text.isEmpty()) to.sendMessage(parse(text, values));
+    }
 }

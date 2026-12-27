@@ -98,7 +98,7 @@ public class BloomiePlugin extends JavaPlugin {
     /**
      * Reads the files. What players wear follows within a second.
      *
-     * @return false if one of them is not valid YAML. Nothing changes then, and the console says where the mistake is.
+     * @return false if one of them is not valid YAML. Nothing changes then, and {@link #problems} says where the mistake is.
      */
     public boolean reload() {
         problems = new ArrayList<>();
@@ -158,6 +158,7 @@ public class BloomiePlugin extends JavaPlugin {
         File file = new File(getDataFolder(), name);
         if (!file.exists()) saveResource(name, false);
         YamlConfiguration yaml = new YamlConfiguration();
+        int before = problems.size();
         try {
             List<String> found = new ArrayList<>();
             StyleReader.findUnquoted(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8), found);
@@ -165,16 +166,23 @@ public class BloomiePlugin extends JavaPlugin {
             yaml.load(file);
             return yaml;
         } catch (IOException e) {
-            getLogger().severe(name + " cannot be read: " + e);
+            broken(name + " cannot be read: " + e);
         } catch (InvalidConfigurationException e) {
-            if (e.getCause() instanceof MarkedYAMLException mistake && mistake.getProblemMark() != null) {
-                getLogger().severe(name + " has a mistake near line " + (mistake.getProblemMark().getLine() + 1)
-                        + ", often a missing quote or wrong spaces in that line or the one above: " + e.getMessage());
+            if (problems.size() > before) {
+                getLogger().severe(name + " cannot be read, because colours need quotes");
+            } else if (e.getCause() instanceof MarkedYAMLException mistake && mistake.getProblemMark() != null) {
+                broken(name + " cannot be read: " + mistake.getProblem() + ". The mistake is in line " + (mistake.getProblemMark().getLine() + 1)
+                        + " or just above, often a missing quote or wrong spaces");
             } else {
-                getLogger().severe(name + " cannot be read. Texts and colours with a # in them need quotes.");
+                broken(name + " cannot be read. Texts and colours with a # in them need quotes");
             }
         }
         return null;
+    }
+
+    private void broken(String problem) {
+        getLogger().severe(problem);
+        problems.add(problem);
     }
 
     /** The settings in use. A reload replaces them, so take them once and use that for everything that belongs together. */

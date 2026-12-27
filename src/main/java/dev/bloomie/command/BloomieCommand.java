@@ -23,6 +23,9 @@ import java.util.Locale;
 /** {@code /bloomie give|take|reset|menu|reload}, for admins, ranks and crates. */
 public final class BloomieCommand implements TabExecutor {
 
+    /** More would fill the whole chat. */
+    private static final int MOST_PROBLEMS = 8;
+
     private final BloomiePlugin plugin;
 
     public BloomieCommand(BloomiePlugin plugin) {
@@ -51,6 +54,9 @@ public final class BloomieCommand implements TabExecutor {
             plugin.messages().send(sender, "reloaded-with-problems", "count", plugin.config().size(),
                     "problems", plugin.problems().size(), "problem", plugin.problems().getFirst());
         }
+        List<String> problems = plugin.problems();
+        problems.stream().limit(MOST_PROBLEMS).forEach(problem -> plugin.messages().line(sender, "problem", "problem", problem));
+        if (problems.size() > MOST_PROBLEMS) plugin.messages().line(sender, "more-problems", "count", problems.size() - MOST_PROBLEMS);
     }
 
     private void help(CommandSender sender) {

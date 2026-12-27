@@ -1,6 +1,6 @@
 # Configuration
 
-Bloomie has three files in `plugins/Bloomie`, and a folder with the menus. After a change, use `/bloomie reload`. Misspelled settings and values that do not work are listed in the console, with the file and the setting. When a file cannot be read at all, everything stays as it was.
+Bloomie has three files in `plugins/Bloomie`, and a folder with the menus. After a change, use `/bloomie reload`. It lists misspelled settings and values that do not work in the chat and in the console, with the file and the setting. When a file cannot be read at all, it says in which line, and everything stays as it was.
 
 ## styles.yml
 

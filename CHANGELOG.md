@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- `/bloomie reload` lists every mistake in the files in the chat, with the line if a file cannot be read
+
 ## 1.1.0
 
 Colours

@@ -39,7 +39,7 @@ To have the same colours on every server of a network, give them [one MySQL or M
 | `/bloomie give <player> <chat\|name> <style>` | Give someone a style, for example from a crate. `take` takes it away | `bloomie.admin` (operators) |
 | `/bloomie reset <player>` | Remove the colours someone picked. They have to be online | `bloomie.admin` |
 | `/bloomie menu <menu> [player]` | Open one of your own menus | `bloomie.admin` |
-| `/bloomie reload` | Read the files again | `bloomie.admin` |
+| `/bloomie reload` | Read the files again, and see what is wrong in them | `bloomie.admin` |
 
 `/namecolor` (or `/namegradient`) works the same, with `name` in the permissions instead of `chat`. With `bloomie.codes` (operators), players can write `&chello` and `<rainbow>hello` in messages.
 
